@@ -121,3 +121,19 @@ opening seed never used before (11); it counts only if the 95% lower bound of th
 not a 30-minute claim and a 4.86M model is not in the 3M class; time, size and teacher are stated with any claim. The
 licence of the Leela network is not verified: its labels are used for our own experiments only until the Leela team has
 been asked.
+
+### Night run (committed before any long-run training starts)
+Written at about 23:45 (TR) on 30 December, while the training labels were still being written. It replaces the 2-hour
+4.86M run above with a 5-hour run (18,000 seconds), chosen by the 2-hour 3M model's score s against 9M (800 games):
+
+| s | Next |
+|---|---|
+| above 50% | the record procedure above; no night run |
+| 35% to 50% | 5 hours with the 3M model (0.52) |
+| 12% to 35% | 5 hours with the 4.86M model (0.53, batch 512) |
+| below 12%, or a broken run | no night run; the cause is examined first |
+
+Same recipe, labels and matches: 9M over 800 games (seeds 7 and 8), the 2-hour model and the previous best over 1,200
+games each (seed 9), Stockfish 2000 over 200 games. The record threshold above applies. A night run is neither a
+30-minute nor a 2-hour claim. A night-run model becomes our new best only if its score against 9M over 800 games is
+above the current best's and it scores at least 50% against that model over 1,200 games.
