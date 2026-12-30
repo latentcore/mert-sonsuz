@@ -63,3 +63,7 @@ What this would **not** be: beating DeepMind's 9M. That model was trained on tho
   block in float32. Fix: that arm casts the embedding sum to bf16 before the first block (same mathematics, same
   settings). R1 to R3 (even head sizes) are unaffected and are not retrained: a NaN in any of them would have
   spread to every weight through gradient clipping. R4 is retrained for 300 s and its three pairings replayed.
+- 30 December, test B, arm R4, follow-up: the bf16 cast above removed the NaN in a one-step check but not in the
+  full run (NaN by step 100; stopped after two minutes, before any result). It is replaced by writing out the same
+  softmax attention for that arm (odd head size only), checked over several hundred training steps before the
+  rerun. Settings unchanged; R1 to R3 use the same code path as before.
