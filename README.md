@@ -19,6 +19,9 @@ training code, the match harness and the records, so that every number can be ch
 | Top-1 agreement with the engine (validation) | 0.5155 | |
 | Mean winning-chance lost per move (5,000 positions) | 2.54 points | |
 
+These matches use the openings in `openings/`, which were also used while developing the model. They are
+measurements, not a claim: a claim would use openings never seen before ([rule 6](PURITY.md)).
+
 The Stockfish ladder numbers are not FIDE Elo and are not comparable with the Elo in DeepMind's paper.
 
 ## Side by side
@@ -44,7 +47,7 @@ published weights, as run by this port".
 
 ## Quick start
 Needs Python 3.13, an NVIDIA GPU with 8 GB and a [Stockfish](https://stockfishchess.org/download/) binary
-(labels of the openings, adjudication and ladder only).
+(used to generate the balanced openings, to end decided games and as the ladder opponent).
 
 ```bash
 pip install -r requirements.txt

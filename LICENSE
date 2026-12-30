@@ -16,3 +16,13 @@ publish, sell or reuse it is granted without written permission from the copyrig
 - Lichess verisi CC0; DeepMind 9M ağırlığı CC-BY 4.0; ikisi de depoda yoktur.
 
 Kod, Claude (Anthropic) yardımıyla yazılmıştır. Google/DeepMind ya da Anthropic ile resmî bağ yoktur.
+
+Third-party parts (not covered by the claim above; their own licences apply)
+- The match and repetition rules in rakip9m.py and mac.py are adapted (modified) from
+  google-deepmind/searchless_chess. Apache License 2.0:
+  https://www.apache.org/licenses/LICENSE-2.0
+- python-chess and Stockfish (GPL-3.0) are not in this repository; you install them.
+- Lichess data is CC0; DeepMind's 9M weights are CC-BY 4.0; neither is in this repository.
+
+The code was written with the help of Claude (Anthropic). No official affiliation with Google,
+DeepMind or Anthropic.

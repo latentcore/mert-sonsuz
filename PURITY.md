@@ -12,8 +12,9 @@ The claim is only worth something if the network does the work. These rules are 
 
 ## In a comparison
 5. The opponent (DeepMind 9M) plays with its own published settings: the repetition setting and the
-   tournament ending rules from DeepMind's repository (`mac.py`). Stockfish only adjudicates finished games
-   (|eval| > 13 pawns) and never chooses a move. We get none of those helps.
+   tournament ending rules from DeepMind's repository (`mac.py`). Our model gets no repetition
+   setting. Stockfish only ends games that are already decided (|eval| > 13 pawns) and never chooses a move
+   for either side.
 6. A verdict is given on openings never used during development; the rule is written before the match;
    code, weights and game records are opened together with the claim.
 

@@ -12,6 +12,9 @@ Hedef: DeepMind'ın yayınladığı 9M modelini bu bütçeyle kafa kafaya yenmek
 | Stockfish `UCI_Elo 2000`, 200 maç | %76,5 (o cetvelde ≈2205; FIDE Elo'su değil) |
 | Önceki en iyi modelimiz, 600 maç | %55,2 |
 
+Bu maçlar geliştirme sırasında da kullanılan açılışlarla oynandı: ölçümdür, iddia değil. İddia, hiç görülmemiş
+açılışlarla yapılır. Rakip, DeepMind'ın yayınladığı ağırlıkların bizim PyTorch kopyamızdır.
+
 Kurulum ve ayrıntı için [README.md](README.md) · kurallar için [PURITY.md](PURITY.md) ·
 maç kayıtları [results/](results/).
 
