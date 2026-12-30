@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""«Seçtiğim hamle ne kadar kaybettirdi?» Bütün hamleleri puanlı val konumlarında, tek bakışla seçilen hamle.
+"""Regret: on positions where Stockfish has scored every legal move (etiket_hepsi.py), how much win probability
+does the move chosen in one forward pass lose against the best move?
 
-python pismanlik.py etiket_val_d10.npz 9M mert_sonsuz_0_6:ckpt_0.6_300.pt mert_sonsuz_0_7:ckpt_0.7_300.pt
+python tools/pismanlik.py etiket_val_d10.npz 9M mert_sonsuz:mert.pt [module:ckpt ...]
 
-Ölçü: pişmanlık = en iyi hamlenin kazanma şansı − seçileninki (puan). Büyük hata: ≥20 puan.
-Q başlığı olan sürümde seçim kuralı (politika + λ×Q ya da ilk k politika adayında Q) val'in İLK yarısında
-seçilir, hepsi İKİNCİ yarıda raporlanır. Maçtan ucuz bir eleme ölçüsüdür; hüküm yine maçtır.
+Reported on the second half of the file. Regret = best move's win probability - chosen move's (points);
+a big error is 20 points or more. A cheap screen before matches; the verdict is still the match.
 """
 import importlib
 import os
@@ -15,7 +15,6 @@ sys.dont_write_bytecode = True
 import numpy as np
 import torch
 
-sys.stdout.reconfigure(encoding="utf-8")
 BURA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BURA)
 
@@ -41,50 +40,32 @@ def olcu(Q, sec, dilim):
 
 
 def yaz(ad, o):
-    print(f"{ad:44s} pişmanlık {o[0]:5.2f} | büyük hata %{o[1]:5.2f} | ≥10 puan %{o[2]:5.2f} | en iyiyle eşit %{o[3]:5.1f}", flush=True)
+    print(f"{ad:44s} regret {o[0]:5.2f} | big errors {o[1]:5.2f}% | >=10 points {o[2]:5.2f}% | equal to best {o[3]:5.1f}%", flush=True)
 
 
 @torch.no_grad()
 def bizim(tanim, P, M, L, Q, dev, yari):
-    mod, ck = tanim.split(":")
+    mod, ck = tanim.split(":", 1)
     Mo = importlib.import_module(mod)
     model = Mo.MertSonsuz().to(dev).eval()
     model.load_state_dict(torch.load(os.path.join(BURA, ck), map_location=dev, weights_only=True)["model"])
-    pol, qq = [], []
     maske = torch.from_numpy(Q >= 0)
+    sec = []
     for i in range(0, len(P), 1000):
         p = torch.from_numpy(P[i:i + 1000].astype(np.int64)).to(dev)
         m = torch.from_numpy(M[i:i + 1000].astype(np.int64)).to(dev)
         lg = torch.from_numpy(L[i:i + 1000]).to(dev)
-        mk = maske[i:i + 1000].to(dev)
         with torch.autocast("cuda", dtype=torch.bfloat16):
-            c = model(p, m, lg)
-        pol.append(torch.log_softmax(c[0].float().masked_fill(~mk, -1e4), -1).cpu())
-        if len(c) > 3:
-            qq.append(torch.sigmoid(c[3].float()).masked_fill(~mk, -1.0).cpu())
-    pol = torch.cat(pol).masked_fill(~maske, -1e9)
-    ilk, son = slice(0, yari), slice(yari, None)
-    yaz(f"{tanim} [politika]", olcu(Q, pol.argmax(1).numpy(), son))
-    if not qq:
-        return
-    qq = torch.cat(qq)
-    kurallar = {f"politika + {l}×Q": (pol + l * qq).argmax(1) for l in (1, 2, 4, 8, 16, 32)}
-    sira = pol.topk(8, dim=1).indices
-    for k in (3, 5, 8):
-        kurallar[f"ilk {k} adayda en yüksek Q"] = sira[:, :k].gather(1, qq.gather(1, sira[:, :k]).argmax(1, keepdim=True))[:, 0]
-    kurallar["yalnız Q"] = qq.argmax(1)
-    en = min(kurallar, key=lambda a: olcu(Q, kurallar[a].numpy(), ilk)[0])
-    yaz(f"{tanim} [{en}]", olcu(Q, kurallar[en].numpy(), son))
-    lam = min((0, 1, 2, 4, 8, 16, 32, 64, 128, 256), key=lambda l: olcu(Q, (pol + l * qq).argmax(1).numpy(), ilk)[0])
-    print(f"MAÇ-λ {tanim} {lam}", flush=True)
+            pol = model(p, m, lg)[0]
+        sec.append(pol.float().masked_fill(~maske[i:i + 1000].to(dev), -1e9).argmax(1).cpu())
+    yaz(tanim, olcu(Q, torch.cat(sec).numpy(), slice(yari, None)))
 
 
 @torch.no_grad()
 def dokuz(P, M, L, Q, dev, yari):
-    import chess
     import rakip9m as R
+    import tahta as TB
     from etiket_hepsi import tahta
-    from chessformer import board as TB
 
     model = R.Dokuz().to(dev)
     orta = (torch.arange(128, device=dev) + 0.5) / 128
@@ -102,9 +83,8 @@ def dokuz(P, M, L, Q, dev, yari):
         sahip.clear()
 
     for n in range(len(P)):
-        b = tahta(P[n], M[n])
-        fen = R.jetonla(b.fen())
-        sira = [j for j in range(int((Q[n] >= 0).sum()))]
+        fen = R.jetonla(tahta(P[n], M[n]).fen())
+        sira = list(range(int((Q[n] >= 0).sum())))
         satir.extend([0] + fen + [R.HAMLE[TB.ID_TO_MOVE[int(L[n, j])]]] for j in sira)
         sahip.append((n, sira))
         if len(satir) >= 8192:
@@ -118,7 +98,7 @@ def main():
     dev = torch.device("cuda")
     P, M, L, Q = yukle(sys.argv[1])
     yari = len(P) // 2
-    print(f"{len(P):,} konum; rapor ikinci yarıda ({len(P) - yari:,})", flush=True)
+    print(f"{len(P):,} positions; reported on the second half ({len(P) - yari:,})", flush=True)
     for t in sys.argv[2:]:
         if t == "9M":
             dokuz(P, M, L, Q, dev, yari)
@@ -127,4 +107,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
     main()

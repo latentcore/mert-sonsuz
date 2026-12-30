@@ -1,20 +1,18 @@
 # -*- coding: utf-8 -*-
-"""Rok düzeltmesi + devam hamlesi dersinin verisi (29 Aralık 2026).
+"""Castling fix + targets of the future-position helpers (29 December 2026).
 
-HATA: kaynakta rok UCI_Chess960 biçiminde yazılı (e1h1); özgün ayrıştırıcı bunu yasal
-saymayıp o çizgiyi atıyor, «en iyi hamle» diye ikinciyi öğretiyordu; tek çizgisi rok
-olan konum ise tümden düşüyordu.
-BURADA: çizginin ilk hamlesi olağan yazıma çevrilip AYNI özgün ayrıştırıcıya verilir.
-  * veri_rok\\train\\shard_* : eski parçalarla satır satır aynı konumlar (pieces hizası
-    her parçada doğrulanır); yalnız pv_ids, pv_w, value_level, wdl + g4, g8, cevap.
-  * veri_rok\\train\\ek_00000 : eskiden tümden düşen konumlar (bütün diziler).
-  * veri_rok\\val\\shard_00000 : val hedefleri, aynı biçimde.
-g4/g8 = en iyi çizgiden 4 ve 8 yarım hamle sonraki tahta (-1 = çizgi kısa), cevap =
-rakibin cevabı (-1 = yok). Hepsi EĞİTİM verisi; maçta kullanılmaz.
+BUG: the source writes castling the UCI_Chess960 way (e1h1); the parser did not accept it as legal and dropped
+that line, teaching the second-best move as the best one, and positions whose only line was castling were lost.
+HERE: the first move of each line is rewritten and fed to the SAME parser.
+  * veri_rok/train/shard_*  : the same positions row for row as veri/ (the pieces are checked in every shard);
+    only pv_ids, pv_w, value_level, wdl + g4, g8, cevap.
+  * veri_rok/train/ek_00000 : positions that used to be dropped (all arrays).
+  * veri_rok/val/shard_00000: validation targets, same format.
+g4/g8 = the board 4 and 8 plies down the best line (-1 = line too short); cevap = the opponent's reply
+(-1 = none). All of it is TRAINING data; nothing is used during a game.
 
-python duzelt_paket.py --sina          küçük sınama (yazmaz)
-python duzelt_paket.py --parca 11
-"""
+python tools/duzelt_paket.py --sina       small check (writes nothing)
+python tools/duzelt_paket.py --parca 11"""
 import argparse
 import io
 import multiprocessing as mp
@@ -27,11 +25,11 @@ import numpy as np
 import orjson
 
 sys.dont_write_bytecode = True
-BURA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CF = BURA
+ARAC = os.path.dirname(os.path.abspath(__file__))
+BURA = os.path.dirname(ARAC)
 KAYNAK = os.environ.get("LICHESS_EVAL", os.path.join(BURA, "lichess_db_eval.jsonl.zst"))
 ESKI = os.environ.get("VERI", os.path.join(BURA, "veri"))
-CIKTI = os.path.join(BURA, "veri_rok")
+CIKTI = os.environ.get("VERI_ROK", os.path.join(BURA, "veri_rok"))
 PARCA = 2000
 BOY = 1_000_000
 ROK = {"e1h1": "e1g1", "e1a1": "e1c1", "e8h8": "e8g8", "e8a8": "e8c8"}
@@ -41,7 +39,7 @@ PP = SPLIT_FN = TB = None
 
 
 def hedefler():
-    """Paketlemenin yazdığı konum sayıları (küçük koşular için); yoksa tam koşunun sayıları."""
+    """Position counts written by the packer (small runs); the full-run counts otherwise."""
     yol = os.path.join(ESKI, "dataset_manifest.json")
     if not os.path.isfile(yol):
         return 16_000_000, 100_000, 100_000
@@ -53,11 +51,11 @@ def hedefler():
 def isci_kur():
     global PP, SPLIT_FN, TB
     sys.dont_write_bytecode = True
-    sys.path.insert(0, CF)
-    from chessformer import board as _tb
-    from chessformer.data import preprocess
-    PP, TB = preprocess, _tb
-    SPLIT_FN = PP.make_split_fn(*hedefler())[0]
+    sys.path.insert(0, ARAC)
+    import lichess
+
+    PP, TB = lichess, lichess.TB
+    SPLIT_FN = PP.make_split_fn(*hedefler())
 
 
 def kare(s, ters):
@@ -65,7 +63,7 @@ def kare(s, ters):
 
 
 def rok_mu(tas, u, ters):
-    """u, bu konumda rok mu? tas: kanonik 64'lük (1..6 bir renk, 7..12 öteki)."""
+    """Is u castling here? tas: canonical 64-list (1..6 one colour, 7..12 the other)."""
     f, t = kare(u[:2], ters), kare(u[2:4], ters)
     p = tas[f]
     if not p or (p - 1) % 6 != 5:
@@ -74,12 +72,12 @@ def rok_mu(tas, u, ters):
 
 
 def std_rok(u):
-    """Rok hamlesinin olağan yazımı: kral g ya da c sütununa."""
+    """Usual spelling of a castling move: king to the g or c file."""
     return u[:2] + ("g" if u[2] > u[0] else "c") + u[3]
 
 
 def uygula(tas, u, ters):
-    """Hamleyi kanonik tahtaya uygular (iki rok yazımı, 960 dahil; geçerken alma; terfi). Taş yoksa False."""
+    """Play a move on the canonical board (both castling spellings, 960 included; en passant; promotion)."""
     f, t = kare(u[:2], ters), kare(u[2:4], ters)
     p = tas[f]
     if not p:
@@ -87,7 +85,7 @@ def uygula(tas, u, ters):
     tur = (p - 1) % 6 + 1
     if rok_mu(tas, u, ters):
         kisa, sira = (t & 7) > (f & 7), f & 56
-        # «kral kaleyi alır» yazımında kale hedef karededir (960'ta köşede olmayabilir)
+        # in the king-takes-rook spelling the rook stands on the target square (not the corner in 960)
         ks = t if tas[t] and (tas[t] - 1) % 6 == 3 and (tas[t] <= 6) == (p <= 6) else sira + (7 if kisa else 0)
         kale = tas[ks]
         tas[f] = tas[ks] = 0
@@ -103,13 +101,13 @@ def uygula(tas, u, ters):
 
 
 def kimlik(u, ters):
-    """Hamlenin ağ uzayındaki kimliği."""
+    """Move id in network space."""
     i = TB.MOVE_TO_ID[u]
     return int(TB.MOVE_MIRROR[i]) if ters else i
 
 
 def fen_tasi(fen, ad):
-    """FEN'in yerleşim alanından tek karenin taşı ('' = boş)."""
+    """The piece on one square, read from the FEN placement field ('' = empty)."""
     sira = fen.split(" ", 1)[0].split("/")[7 - (ord(ad[1]) - 49)]
     s, hedef = 0, ord(ad[0]) - 97
     for c in sira:
@@ -125,7 +123,7 @@ def fen_tasi(fen, ad):
 
 
 def duzelt(rec):
-    """En derin değerlendirmede rok yazımı düzeltilmiş kayıt; gerek yoksa None."""
+    """The record with castling respelled in its deepest evaluation; None when nothing changes."""
     best = max(rec["evals"], key=lambda e: (int(e.get("depth", 0) or 0), int(e.get("knodes", 0) or 0)))
     fen, degisti, pvs = rec["fen"], False, []
     beyaz = fen.split(" ")[1] == "w"
@@ -152,7 +150,7 @@ def en_iyi_cizgi(kayit, pos, ters):
 
 
 def devam(tas, cizgi, ters):
-    """En iyi çizgiden (g4, g8, cevap)."""
+    """(g4, g8, reply) from the best line."""
     g4 = g8 = None
     cevap = -1
     t = list(tas)
@@ -174,9 +172,8 @@ def devam(tas, cizgi, ters):
 
 
 def ayristir(rec):
-    """(eski ayrıştırıcının sonucu, düzeltilmiş sonuç, düzeltilmiş kayıt)."""
-    st = PP.ParseStats()
-    ayar = dict(min_depth=12, max_pvs=4, soft_tau=0.03, stats=st)
+    """(result without the fix, result with it, fixed record)."""
+    ayar = dict(min_depth=12, max_pvs=4, soft_tau=0.03)
     eski = PP.parse_record(rec, **ayar)
     try:
         yeni_kayit = duzelt(rec) if rec.get("evals") else None
@@ -193,7 +190,7 @@ def satir_isle(rec, pos, kayit):
     g4, g8, cevap = devam(tas, en_iyi_cizgi(kayit, pos, ters), ters)
     seviye = int(min(1023, max(0, round(pos.win_prob * 1023))))
     return dict(pieces=pos.piece_ids, meta=pos.meta, legal=pos.legal_ids, pv_ids=pos.pv_ids, pv_w=pos.pv_weights,
-                value_level=seviye, wdl=PP.win_prob_to_wdl_class(pos.win_prob), g4=g4, g8=g8, cevap=cevap)
+                value_level=seviye, wdl=TB.win_prob_to_wdl_class(pos.win_prob), g4=g4, g8=g8, cevap=cevap)
 
 
 def topla(L):
@@ -254,7 +251,7 @@ def satir_parcalari():
 
 
 class Yazici:
-    """Eski parçalarla hizalı hedef yazıcısı."""
+    """Writes targets aligned with the existing shards."""
 
     def __init__(self, ayrim, parca_sayisi, boy):
         self.ayrim, self.parca_sayisi, self.boy = ayrim, parca_sayisi, boy
@@ -335,7 +332,7 @@ def sina():
             cizgi = en_iyi_cizgi(kayit, pos, ters)
             assert cizgi, f"en iyi çizgi bulunamadı: {fen}"
             g4, g8, cevap = devam(tas, cizgi, ters)
-            b = chess.Board(fen, chess960=True)       # 960 kipi iki tür roku da tanır
+            b = chess.Board(fen, chess960=True)       # 960 mode accepts both castling spellings
             for k, u in enumerate(cizgi.split()[:8]):
                 try:
                     b.push_uci(u)

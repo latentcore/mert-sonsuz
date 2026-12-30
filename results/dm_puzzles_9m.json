@@ -1,0 +1,34 @@
+{
+ "model": "DeepMind 9M (published weights, our port)",
+ "rule": "DeepMind: whole line, any mate counts",
+ "seconds": 203,
+ "puzzles": 10000,
+ "solved": 8620,
+ "accuracy": 0.862,
+ "by_rating": {
+  "0-499": {
+   "solved": 74,
+   "total": 74
+  },
+  "500-999": {
+   "solved": 2141,
+   "total": 2161
+  },
+  "1000-1499": {
+   "solved": 3222,
+   "total": 3367
+  },
+  "1500-1999": {
+   "solved": 2178,
+   "total": 2543
+  },
+  "2000-2499": {
+   "solved": 941,
+   "total": 1571
+  },
+  "2500-2999": {
+   "solved": 64,
+   "total": 284
+  }
+ }
+}

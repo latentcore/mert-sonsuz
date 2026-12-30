@@ -16,11 +16,12 @@ training code, the match harness and the records, so that every number can be ch
 | vs DeepMind 9M, its own settings, 800 games | **7.81%** (10 W, 105 D, 685 L) | [results/](results/) |
 | vs Stockfish `UCI_Elo 2000`, 100 ms, 200 games | **76.5%**, about 2205 on that ladder | [results/](results/) |
 | vs our previous best, 600 games | 55.2% | [results/](results/) |
-| Top-1 agreement with the engine (validation) | 0.5155 | |
-| Mean winning-chance lost per move (5,000 positions) | 2.54 points | |
+| DeepMind's 10,000 puzzles (their counting rule) | **73.89%** (their 9M: 86.20%) | [results/](results/) |
+| Top-1 agreement with the engine (validation) | 0.5155 | printed by training |
+| Mean winning-chance lost per move (5,000 positions) | 2.54 points | `tools/pismanlik.py` |
 
-These matches use the openings in `openings/`, which were also used while developing the model. They are
-measurements, not a claim: a claim would use openings never seen before ([rule 6](PURITY.md)).
+The matches use the openings in `openings/`, which were also used while developing the model. They are
+measurements, not a claim: a claim would use openings never seen before ([rules](RULES.md)).
 
 The Stockfish ladder numbers are not FIDE Elo and are not comparable with the Elo in DeepMind's paper.
 
@@ -33,9 +34,9 @@ The Stockfish ladder numbers are not FIDE Elo and are not comparable with the El
 | Training | 28 minutes, RTX 4060 Laptop (8 GB), about 12M positions | 10M steps of 4,096 examples on TPUs |
 | Input | 64 squares, castling, en passant | FEN characters and the candidate move |
 
-**Note on the opponent.** `rakip9m.py` is our PyTorch port of DeepMind's published weights. It scores 86.4% on
-their puzzle set, while their paper reports 88.9%; we have not found the cause. Read "9M" here as "the
-published weights, as run by this port".
+**Note on the opponent.** `rakip9m.py` is our PyTorch port of DeepMind's published weights. On their puzzle set it
+scores 86.20% with the weights used in our matches (86.38% with their averaged weights); their paper reports
+88.9%, and we have not found the cause. Read "9M" here as "the published weights, as run by this port".
 
 ## How the network works
 - One token per square; 8 transformer layers, width 192, 6 heads.
@@ -43,7 +44,7 @@ published weights, as run by this port".
   learned **ray transmittance** (how much each piece blocks a line) and piece-relative geometry.
 - From-square x to-square policy head; HL-Gauss value and WDL heads.
 - Training-only helpers: the board 4 and 8 plies later, and the opponent's reply.
-- Muon for the matrices, AdamW for the rest, EMA, cosine schedule, all data kept on the GPU.
+- Muon for the matrices, AdamW for the rest, weight averaging, cosine schedule, all data kept on the GPU.
 
 ## Quick start
 Needs Python 3.13, an NVIDIA GPU with 8 GB and a [Stockfish](https://stockfishchess.org/download/) binary
@@ -56,10 +57,11 @@ export LICHESS_EVAL=/path/to/lichess_db_eval.jsonl.zst   # database.lichess.org,
 
 python data.py --small          # 1M positions, to check the pipeline; drop --small for the full set
 python saflik.py mert_sonsuz    # purity check
-python mert_sonsuz.py --egit --butce 1680 --lr 6e-3 --deger 0.2 --ag 0.4 --ac 0.2 --faz faz_hedef.json --ckpt mert.pt
+python mert_sonsuz.py --egit --ckpt mert.pt              # the 28-minute recipe behind the results
 
 python rakip9m.py --download    # DeepMind's published weights
-MERT=mert_sonsuz ACILIS=200 python mac.py mert.pt run1
+MERT=mert_sonsuz ACILIS=200 python mac.py mert.pt run1   # matches against 9M
+python tools/puzzles.py --download && python tools/puzzles.py mert.pt
 ```
 
 PowerShell uses `$env:STOCKFISH="..."` instead of `export`.
@@ -73,16 +75,17 @@ between runs, so expect small differences. The data file used was 1,184,094,867 
 | Path | What it is |
 |---|---|
 | `mert_sonsuz.py` | model and training, one file |
-| `data.py` | one command for the training data |
+| `tahta.py` | board encoding and move vocabulary |
+| `data.py`, `tools/` | training data (packing, castling fix, move labels), puzzles, regret, sampling |
 | `mac.py` | matches against 9M, Stockfish or another of our models |
-| `rakip9m.py` | DeepMind's 9M in PyTorch |
-| `saflik.py`, [`PURITY.md`](PURITY.md) | the rules and their automatic check |
+| `rakip9m.py` | DeepMind's published 9M in PyTorch |
+| `rakip_dm.py` | DeepMind's published methods, trained on our budget ([rules](RULES.md), test B) |
+| `saflik.py`, [`PURITY.md`](PURITY.md) | the purity rules and their automatic check |
+| [`RULES.md`](RULES.md) | how each result is judged, written before the run |
 | `openings/`, `results/` | the openings and match records behind the numbers |
-| `tools/` | data packing, move labelling, regret measurement |
-| `chessformer/` | board encoding and Lichess parsing |
 
-Code comments and some identifiers are in Turkish: `egit` train, `butce` time budget (s), `mac` match,
-`saflik` purity, `rakip` opponent, `acilis` opening.
+Identifiers are Turkish: `egit` train, `butce` time budget (s), `mac` match, `saflik` purity, `rakip`
+opponent, `acilis` opening, `tahta` board, `veri` data.
 
 ## What worked and what did not
 Each idea got a pass/fail rule written before it was run.

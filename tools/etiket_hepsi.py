@@ -1,14 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Bütün yasal hamlelerin Stockfish puanı. YALNIZ eğitim etiketi ve sınav; maçta motor yoktur.
+"""Stockfish scores for every legal move. Training labels and measurement only; no engine during games.
 
-python etiket_hepsi.py hiz                                        tek işçiyle kısa hız ölçümü
-python etiket_hepsi.py val   20000 10 etiket_val_d10.npz
-python etiket_hepsi.py train 600000 7 etiket_egitim.npz --sure 600
+python tools/etiket_hepsi.py hiz                                          quick one-worker speed check
+python tools/etiket_hepsi.py val   20000 10 etiket_val_d10.npz
+python tools/etiket_hepsi.py train 600000 7 etiket_egitim.npz --sure 600
 
-Konumlar pakettekilerden geri kurulur (sıradaki taraf beyaz). «train» için temel eğitimin
-yüklemediği parçalardan (--parca, vars. 11 ve sonrası) seçilir; val/test ayrımı korunur.
-Çıktı: pieces, meta, legal, ofs, q (hamle başına kazanma şansı), pv, w, deger, wdl (paketten).
-"""
+Positions are rebuilt from the packed data (side to move = White). "train" draws from shards the model does
+not load (--parca, default 11 and up); the val/test split is kept.
+Output: pieces, meta, legal, ofs, q (win probability per move), pv, w, deger, wdl (from the pack)."""
 import argparse
 import math
 import multiprocessing as mp
@@ -47,7 +46,7 @@ def tahta(p, m):
 
 
 def sans(skor):
-    """Motor puanı (sıradaki taraf) → kazanma şansı (Lichess ölçeği; paketle aynı)."""
+    """Engine score (side to move) → win probability (Lichess scale, as in the pack)."""
     if skor.is_mate():
         k = skor.mate()
         if k == 0:
@@ -69,12 +68,12 @@ def puanla(is_):
     no, p, m = is_
     b = tahta(p, m)
     b.castling_rights = b.clean_castling_rights()
-    if not b.is_valid():  # elle kurulmuş imkânsız konumlar motoru çökertiyor; atlanır
+    if not b.is_valid():  # an impossible rebuilt position would crash the engine; skip it
         return no, {}
     n = b.legal_moves.count()
     try:
         bilgi = MOTOR.analyse(b, chess.engine.Limit(depth=DERINLIK), multipv=n)
-    except chess.engine.EngineError:  # motor öldüyse yenisini aç, bu konumu atla
+    except chess.engine.EngineError:  # the engine died: open a new one, skip this position
         try:
             MOTOR.close()
         except Exception:
@@ -107,7 +106,7 @@ def oku(ayrim, adet, parca_bas, tohum):
         al["uz"].append(off[sec + 1] - off[sec])
         al["legal"].append(np.concatenate([leg[off[i]:off[i + 1]] for i in sec]))
     d = {k: np.concatenate(v) for k, v in al.items()}
-    # karışık sıra: süre biterse alınan kısım bütün parçalardan gelsin
+    # shuffled order, so that a run cut short by --sure still draws from every shard
     ofs = np.concatenate(([0], np.cumsum(d["uz"])))
     sira = rng.permutation(len(d["uz"]))[:adet]
     d["legal"] = np.concatenate([d["legal"][ofs[i]:ofs[i + 1]] for i in sira])
@@ -156,9 +155,9 @@ def main():
     ap.add_argument("--sure", type=float, default=0)
     ap.add_argument("--isci", type=int, default=14)
     ap.add_argument("--parca", type=int, default=11)
-    ap.add_argument("--tohum", type=int, default=2026)     # başka tohum = başka konumlar
+    ap.add_argument("--tohum", type=int, default=2026)     # another seed = other positions
     a = ap.parse_args()
-    from chessformer import board as TB
+    import tahta as TB
 
     d = oku(a.ayrim, a.adet, a.parca, a.tohum)
     n, ofs = len(d["pieces"]), d["ofs"]

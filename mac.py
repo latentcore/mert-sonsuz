@@ -1,17 +1,18 @@
 # -*- coding: utf-8 -*-
-"""Mert∞ × DeepMind 9M, DeepMind'ın depodaki kurallarıyla (searchless_chess: tournament.py, neural_engines.py).
+"""Matches under DeepMind's published rules (searchless_chess: tournament.py, neural_engines.py).
 
-  MERT=mert_sonsuz ACILIS=100 python -X utf8 -u mac.py <ckpt> <ad>
+  MERT=mert_sonsuz ACILIS=100 python -X utf8 -u mac.py <ckpt> <name>
 
-Oyun sonu (tournament.py): mat/pat/yetersiz malzeme, 50 hamle istenebilir, GERÇEKTEN üç kez tekrar; hakem
-Stockfish'in değerlendirmesi 1300 santipiyonu geçerse oyun biter. Hakem hamle SEÇMEZ.
-9M (neural_engines.py): hamle üçlü tekrara imkân veriyorsa puanı 0,5 yapılır.
-Mert∞: tek geçiş, tekrar kontrolü yok.
-Oyunlar koşut oynanır (her sırada toplu ileri geçiş); her hamle yine tek geçiştir.
-KARSI=<modül>:<ckpt> → rakip 9M değil, kendi modellerimizden biri (kol kola kıyas; ikisi de tek geçiş).
-KARSI=sf:<elo> → rakip Stockfish UCI_Elo (100 ms, tek iplik); Elo cetveli.
-BIZ=9M → «bizim» taraf 9M olur (9M'yi Stockfish cetvelinde ölçmek için; yalnız KARSI=sf: ile).
-RAKIP=ham  → 9M'nin tekrar ayarı kapalı.   TOHUM=<n> → açılış tohumu (7 = geliştirme kümesi)."""
+Game end: mate, stalemate, insufficient material, claimable 50 moves, a real threefold repetition; an 8-ply
+Stockfish referee ends games beyond 13 pawns and never chooses a move.
+Opponent: DeepMind's 9M by default, with its repetition setting (a move that allows a threefold gets 0.5).
+Our model: one forward pass per move, no repetition setting. Games run in parallel (batched passes).
+
+KARSI=<module>:<ckpt>   another model as the opponent (our versions, or rakip_dm arms)
+KARSI=sf:<elo>          Stockfish UCI_Elo (100 ms, one thread): the ladder
+BIZ=9M                  9M plays our side (to place 9M on the ladder; only with KARSI=sf:)
+RAKIP=ham               9M without the repetition setting
+ACILIS=<n>              openings (two games each)     TOHUM=<n>   opening seed (7 = development set)"""
 import importlib
 import json
 import os
@@ -36,8 +37,8 @@ BURA = M.BURA
 
 
 def acilislar(n, tohum):
-    """6 yarım hamle: Stockfish'in en iyi 4 hamlesinden (en iyiye 0,5 piyon içinde) rastgele; son konum ±0,6 piyon.
-    Bir kez üretilir, dosyadan okunur: bütün kollar aynı açılışları oynar."""
+    """6 plies, each drawn from Stockfish's 4 best moves within 0.5 pawns of the best; the final position within
+    ±0.6 pawns. Generated once and read from the file, so every model plays the same openings."""
     yol = os.path.join(BURA, "openings", f"acilis_{tohum}.json")
     os.makedirs(os.path.dirname(yol), exist_ok=True)
     if os.path.exists(yol):
@@ -72,8 +73,8 @@ def acilislar(n, tohum):
 
 @torch.no_grad()
 def bizim_hamleler(model, tahtalar, dev, M=M, ep_duz=True):
-    """M.hamle_sec ile aynı seçim, toplu: her tahta için tek geçiş. ep_duz: geçerken alma eğitim verisindeki gibi
-    yalnız alınabiliyorsa işaretlenir (29 Aralık düzeltmesi; EP=eski / EP_KARSI=eski eski hâli)."""
+    """The same choice as M.hamle_sec, batched: one pass per board. ep_duz: en passant marked as in the training
+    data, only when a capture is legal (EP=eski / EP_KARSI=eski: the old encoding)."""
     giris = [b.copy(stack=False) for b in tahtalar] if ep_duz else tahtalar
     if ep_duz:
         for g in giris:
@@ -90,10 +91,7 @@ def bizim_hamleler(model, tahtalar, dev, M=M, ep_duz=True):
     p = torch.from_numpy(np.stack([k[0] for k in kod]).astype(np.int64)).to(dev)
     m = torch.from_numpy(np.stack([k[1] for k in kod]).astype(np.int64)).to(dev)
     legal, maske = legal.to(dev), maske.to(dev)
-    if hasattr(M, "puan"):
-        s = M.puan(model, p, m, legal, maske)
-    else:
-        s = model(p, m, legal)[0]
+    s = model(p, m, legal)[0]
     en = s.float().masked_fill(~maske, -1e9).argmax(1)
     kimlik = legal.gather(1, en[:, None])[:, 0].tolist()
     sonuc = []
@@ -123,7 +121,7 @@ def dokuz_hamleler(dokuz, tahtalar, dev, tekrar_ayari):
         if tekrar_ayari:
             for i, m in enumerate(L):
                 b.push(m)
-                # üçüncü tekrar için en az 7 geri dönüşlü yarım hamle gerekir: altında bakmaya gerek yok
+                # a threefold needs at least 7 reversible plies, so shorter clocks cannot reach it
                 if b.halfmove_clock >= 7 and (b.is_fivefold_repetition() or b.can_claim_threefold_repetition()):
                     puan[i] = 0.5
                 b.pop()
@@ -132,7 +130,7 @@ def dokuz_hamleler(dokuz, tahtalar, dev, tekrar_ayari):
 
 
 def bitti_mi(b):
-    """(sonuç, neden) ya da None. Sonuç: 1 beyaz, -1 siyah, 0 beraberlik."""
+    """(result, reason) or None. Result: 1 White, -1 Black, 0 draw."""
     o = b.outcome()
     if o:
         return (0 if o.winner is None else 1 if o.winner == chess.WHITE else -1), o.termination.name
@@ -145,6 +143,22 @@ def bitti_mi(b):
     return None
 
 
+def yukle(modul, yol, dev):
+    """The module's own loader if it has one (rakip_dm), otherwise its MertSonsuz network."""
+    if hasattr(modul, "yukle"):
+        return modul.yukle(yol, dev)
+    model = modul.MertSonsuz().to(dev).eval()
+    model.load_state_dict(torch.load(yol, map_location=dev, weights_only=True)["model"])
+    return model
+
+
+def hamle_secici(modul, ep_duz):
+    """(model, boards, dev) → moves: the module's own chooser (rakip_dm: DeepMind's engine rule) or one pass."""
+    if hasattr(modul, "hamleler"):
+        return modul.hamleler
+    return lambda model, tahtalar, dev: bizim_hamleler(model, tahtalar, dev, modul, ep_duz)
+
+
 def main():
     ckpt = sys.argv[1]
     ad = sys.argv[2]
@@ -152,15 +166,7 @@ def main():
     tohum = int(os.environ.get("TOHUM", "7"))
     tekrar_ayari = os.environ.get("RAKIP", "yayin") != "ham"
     dev = torch.device("cuda")
-    model = M.MertSonsuz().to(dev).eval()
-    k = torch.load(ckpt, map_location=dev, weights_only=True)
-    model.load_state_dict(k["model"])
-    if "lam" in k and hasattr(model, "lam"):
-        model.lam = float(k["lam"])
-    if os.environ.get("LAM") and hasattr(model, "lam"):
-        model.lam = float(os.environ["LAM"])
-    if hasattr(model, "lam"):
-        print(f"lambda (Q ağırlığı) = {model.lam:g}", flush=True)
+    model = yukle(M, ckpt, dev)
     karsi = os.environ.get("KARSI")
     sfler = None
     if karsi and karsi.startswith("sf:"):
@@ -172,19 +178,17 @@ def main():
     elif karsi:
         kmod_ad, kck = karsi.split(":", 1)
         kmod = importlib.import_module(kmod_ad)
-        kk = torch.load(kck, map_location=dev, weights_only=True)
-        kmodel = kmod.MertSonsuz().to(dev).eval()
-        kmodel.load_state_dict(kk["model"])
-        if "lam" in kk and hasattr(kmodel, "lam"):
-            kmodel.lam = float(kk["lam"])
+        kmodel = yukle(kmod, kck, dev)
     else:
         dokuz = R.Dokuz().to(dev).eval()
     A = acilislar(n_acilis, tohum)
     ep_biz = os.environ.get("EP") != "eski"
     ep_kar = os.environ.get("EP_KARSI", os.environ.get("EP")) != "eski"
     biz9m = os.environ.get("BIZ") == "9M"
-    assert not biz9m or sfler, "BIZ=9M yalnız KARSI=sf: ile"
+    assert not biz9m or sfler, "BIZ=9M only with KARSI=sf:"
     dokuz9 = R.Dokuz().to(dev).eval() if biz9m else None
+    sec_biz = hamle_secici(M, ep_biz)
+    sec_kar = hamle_secici(kmod, ep_kar) if karsi and not sfler else None
 
     oyunlar = []
     for i, izi in enumerate(A):
@@ -229,12 +233,12 @@ def main():
             if bizde and biz9m:
                 hamleler += list(zip(bizde, dokuz_hamleler(dokuz9, [o["b"] for o in bizde], dev, tekrar_ayari)))
             elif bizde:
-                hamleler += list(zip(bizde, bizim_hamleler(model, [o["b"] for o in bizde], dev, ep_duz=ep_biz)))
+                hamleler += list(zip(bizde, sec_biz(model, [o["b"] for o in bizde], dev)))
             if onda and sfler:
                 hamleler += list(havuz.map(sf_oyna, onda))
             elif onda:
                 tahtalar = [o["b"] for o in onda]
-                hamleler += list(zip(onda, bizim_hamleler(kmodel, tahtalar, dev, kmod, ep_kar) if karsi
+                hamleler += list(zip(onda, sec_kar(kmodel, tahtalar, dev) if karsi
                                      else dokuz_hamleler(dokuz, tahtalar, dev, tekrar_ayari)))
             for o, m in hamleler:
                 o["b"].push(m)
@@ -242,7 +246,7 @@ def main():
             list(havuz.map(hakem, [o for o in acik if o["son"] is None]))
             tur += 1
             if tur % 25 == 0:
-                print(f"tur {tur}: açık oyun {sum(o['son'] is None for o in oyunlar)} | {time.time() - t:.0f} sn", flush=True)
+                print(f"round {tur}: open games {sum(o['son'] is None for o in oyunlar)} | {time.time() - t:.0f} s", flush=True)
     while not hakemler.empty():
         hakemler.get().quit()
     while sfler and not sfler.empty():
@@ -267,13 +271,13 @@ def main():
     skor = sum(puanlar) / len(puanlar)
     if sfler and 0 < skor < 1:
         import math
-        print(f"Elo tahmini (SF {karsi[3:]} cetveli): {int(karsi[3:]) - 400 * math.log10(1 / skor - 1):.0f}", flush=True)
+        print(f"Elo estimate (SF {karsi[3:]} ladder): {int(karsi[3:]) - 400 * math.log10(1 / skor - 1):.0f}", flush=True)
     ozet = dict(ad=ad, ckpt=ckpt, modul=M.__name__, tohum=tohum, acilis=n_acilis, rakip=karsi or ("yayin" if tekrar_ayari else "ham"),
                 say=say, neden=neden, skor=skor, puanlar=puanlar, ep="duz" if ep_biz else "eski")
     with open(os.path.join(BURA, "maclar", ad + ".json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(ozet, f, ensure_ascii=False)
-    print(f"SONUÇ {ad}: {len(puanlar)} maç | {say['g']}G {say['b']}B {say['m']}M | skor %{100 * skor:.1f} | "
-          f"rakip {ozet['rakip']} | {time.time() - t:.0f} sn | {neden}", flush=True)
+    print(f"RESULT {ad}: {len(puanlar)} games | {say['g']}W {say['b']}D {say['m']}L | score {100 * skor:.1f}% | "
+          f"opponent {ozet['rakip']} | {time.time() - t:.0f} s | {neden}", flush=True)
 
 
 if __name__ == "__main__":

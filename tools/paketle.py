@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Paralel veri paketleyici (5 Aralık 2026).
+"""Parallel packer: the Lichess evaluation database → memory-mapped shards in veri/{train,val,test}/shard_*.
 
-ChessFormerAI'nin parse_record / make_split_fn'i yalnız içe aktarılır (o klasör değiştirilmez).
-Ayarlar özgün koşuyla aynı: min_depth 12, max_pvs 4, soft_tau 0,03; 16M eğitim + 100K val + 100K test.
-Çıktı biçimi ChessFormer parçalarıyla aynıdır (veri\\{train,val,test}\\shard_*\\*.npy)."""
+Settings: depth at least 12, up to 4 lines, soft-target temperature 0.03 (win probability);
+16M train + 100K validation + 100K test positions, split by a hash of the position."""
 import argparse
 import io
 import json
@@ -16,34 +15,32 @@ from collections import deque
 import numpy as np
 
 sys.dont_write_bytecode = True
-CF = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KAYNAK = os.environ.get("LICHESS_EVAL", os.path.join(CF, "lichess_db_eval.jsonl.zst"))
-BURA = CF
+ARAC = os.path.dirname(os.path.abspath(__file__))
+BURA = os.path.dirname(ARAC)
+KAYNAK = os.environ.get("LICHESS_EVAL", os.path.join(BURA, "lichess_db_eval.jsonl.zst"))
 SPLITLER = ("train", "val", "test")
 PARCA = 2000
-PP = SPLIT_FN = None
+PP = TB = SPLIT_FN = None
 
 
 def isci_kur(hedef):
-    global PP, SPLIT_FN
+    global PP, TB, SPLIT_FN
     sys.dont_write_bytecode = True
-    sys.path.insert(0, CF)
-    from chessformer.data import preprocess
-    PP = preprocess
-    SPLIT_FN = PP.make_split_fn(hedef["train"], hedef["val"], hedef["test"])[0]
+    sys.path.insert(0, ARAC)
+    import lichess
+
+    PP, TB = lichess, lichess.TB
+    SPLIT_FN = PP.make_split_fn(hedef["train"], hedef["val"], hedef["test"])
 
 
 def isle(satirlar):
-    st = PP.ParseStats()
     P, M, PI, PW, V, W, D, L, S = [], [], [], [], [], [], [], [], []
     for line in satirlar:
-        st.lines_read += 1
         try:
             rec = json.loads(line)
         except json.JSONDecodeError:
-            st.json_errors += 1
             continue
-        pos = PP.parse_record(rec, min_depth=12, max_pvs=4, soft_tau=0.03, stats=st)
+        pos = PP.parse_record(rec, min_depth=12, max_pvs=4, soft_tau=0.03)
         if pos is None:
             continue
         P.append(pos.piece_ids)
@@ -51,17 +48,17 @@ def isle(satirlar):
         PI.append(pos.pv_ids)
         PW.append(pos.pv_weights)
         V.append(int(min(PP.VALUE_LEVELS - 1, max(0, round(pos.win_prob * (PP.VALUE_LEVELS - 1))))))
-        W.append(PP.win_prob_to_wdl_class(pos.win_prob))
+        W.append(TB.win_prob_to_wdl_class(pos.win_prob))
         D.append(pos.depth)
         L.append(pos.legal_ids)
         S.append(SPLITLER.index(SPLIT_FN(pos.key)))
     if not V:
-        return None, st.lines_read
+        return None, len(satirlar)
     return dict(pieces=np.stack(P).astype(np.int8), meta=np.stack(M).astype(np.int8),
                 pv_ids=np.stack(PI).astype(np.int16), pv_w=np.stack(PW).astype(np.float32),
                 value_level=np.asarray(V, np.uint16), wdl=np.asarray(W, np.int8), depth=np.asarray(D, np.uint8),
                 uzunluk=np.asarray([len(x) for x in L], np.int64), legal=np.concatenate(L).astype(np.int16),
-                split=np.asarray(S, np.int8)), st.lines_read
+                split=np.asarray(S, np.int8)), len(satirlar)
 
 
 def satir_parcalari(yol):

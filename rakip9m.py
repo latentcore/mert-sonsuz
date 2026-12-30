@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
-"""DeepMind 9M (searchless_chess, ağırlık CC-BY 4.0) — PyTorch'a çevrilmiş rakip. Öğretmen olarak KULLANILMAZ.
-Jetonlayıcı, hamle sözlüğü ve model yapısı google-deepmind/searchless_chess deposundan (Apache 2.0).
-Arama yok, Stockfish yok; deposundaki tekrar kontrolü iki tarafa da verilmez.
-python rakip9m.py --download        fetch DeepMind's published 9M weights (66 MB, CC-BY 4.0)
+"""DeepMind's published 9M searchless model (searchless_chess, weights CC-BY 4.0), ported to PyTorch: the opponent.
+It is never used as a teacher. Tokenizer, move vocabulary and architecture follow google-deepmind/searchless_chess
+(Apache 2.0). No search and no engine; the repetition setting of DeepMind's engine is applied in mac.py.
+
+The port scores 86.2% on DeepMind's puzzles with the published `params` weights (used in matches) and 86.4% with
+`params_ema`; the paper reports 88.9% (tools/puzzles.py).
+
+python rakip9m.py --download        fetch DeepMind's published 9M weights (66 MB)
 python rakip9m.py --sina            sanity positions
 python rakip9m.py --bulmaca 500     Lichess puzzles (LICHESS_BULMACA=<lichess_db_puzzle.csv.zst>)"""
 import argparse

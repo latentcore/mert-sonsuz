@@ -9,8 +9,8 @@ This repository is shared privately for review only. No licence to copy, modify,
 publish, sell or reuse it is granted without written permission from the copyright holder.
 
 Üçüncü taraf parçalar (yukarıdaki hak iddiası bunları kapsamaz; kendi lisansları geçerlidir)
-- rakip9m.py ve mac.py'deki maç/tekrar kuralları, google-deepmind/searchless_chess kodundan
-  uyarlanmıştır (değiştirilmiştir). Apache License 2.0:
+- rakip9m.py, rakip_dm.py ve mac.py'deki maç/tekrar kuralları, google-deepmind/searchless_chess
+  kodundan uyarlanmıştır (değiştirilmiştir). Apache License 2.0:
   https://www.apache.org/licenses/LICENSE-2.0
 - python-chess ve Stockfish (GPL-3.0) depoda yoktur; kurulumla gelir.
 - Lichess verisi CC0; DeepMind 9M ağırlığı CC-BY 4.0; ikisi de depoda yoktur.
@@ -18,8 +18,8 @@ publish, sell or reuse it is granted without written permission from the copyrig
 Kod, Claude (Anthropic) yardımıyla yazılmıştır. Google/DeepMind ya da Anthropic ile resmî bağ yoktur.
 
 Third-party parts (not covered by the claim above; their own licences apply)
-- The match and repetition rules in rakip9m.py and mac.py are adapted (modified) from
-  google-deepmind/searchless_chess. Apache License 2.0:
+- rakip9m.py, rakip_dm.py and the match and repetition rules in mac.py are adapted (modified)
+  from google-deepmind/searchless_chess. Apache License 2.0:
   https://www.apache.org/licenses/LICENSE-2.0
 - python-chess and Stockfish (GPL-3.0) are not in this repository; you install them.
 - Lichess data is CC0; DeepMind's 9M weights are CC-BY 4.0; neither is in this repository.

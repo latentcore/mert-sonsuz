@@ -1,0 +1,34 @@
+{
+ "model": "mert_sonsuz (ckpt_birlesik2_uzun.pt)",
+ "rule": "DeepMind: whole line, any mate counts",
+ "seconds": 5,
+ "puzzles": 10000,
+ "solved": 7389,
+ "accuracy": 0.7389,
+ "by_rating": {
+  "0-499": {
+   "solved": 74,
+   "total": 74
+  },
+  "500-999": {
+   "solved": 2086,
+   "total": 2161
+  },
+  "1000-1499": {
+   "solved": 2959,
+   "total": 3367
+  },
+  "1500-1999": {
+   "solved": 1676,
+   "total": 2543
+  },
+  "2000-2499": {
+   "solved": 560,
+   "total": 1571
+  },
+  "2500-2999": {
+   "solved": 34,
+   "total": 284
+  }
+ }
+}
