@@ -167,3 +167,36 @@ noon. The one night run above never started: its script stopped at a wrong lengt
 100 Elo above DeepMind's 9M model; it was trained on a server GPU. Beating the 9M model with a small network would
 therefore not be a first. Any claim here is about the training budget: one consumer laptop GPU, one night. A second paper
 (arXiv 2605.19091, Table 2) measures the released 9M model at 86.2% on DeepMind's puzzles, the same as our copy of it.
+
+### Final recipe of the long run (committed before it starts)
+Written at 01:18 (TR) on 31 December. The two identical control runs differ by 0.0045 in KL, so a change needs 0.009.
+
+| 300-second experiment | KL to teacher | teacher regret | decision |
+|---|---|---|---|
+| control (batch 1,024) | 0.4021 | 10.83 | reference |
+| 0.49d (same recipe, one day earlier) | 0.3976 | 10.72 | reference |
+| teacher's internal board view as an extra target | 0.4082 | 10.98 | dropped |
+| batch 512 | 0.3905 | 10.56 | **kept** |
+| extra head with a softened teacher target (batch 1,024) | 0.3944 | 10.62 | not enough alone |
+| extra head with a softened teacher target + batch 512 | 0.3809 | 10.27 | **kept** (0.0096 better) |
+| auxiliary lessons (future board, reply) switched off | 0.4294 | 11.64 | they stay |
+
+**Polish lesson:** dead. After 300 more seconds on the 28-minute model, with half of each batch taken from positions of its own games, it scored 50.4%
+(293 wins, 623 draws, 284 losses over 1,200 games) against the same model trained equally long without the lesson. The threshold was 52.5%.
+
+**Learning rate and size** were chosen by measuring the older 28-minute checkpoints with the same ruler (teacher regret,
+lower is better): learning rate 3e-3 / 6e-3 / 1.2e-2 gave 9.37 / 9.56 / 9.72; 2.98M / 4.86M parameters gave 9.12 / 9.22.
+At 300 seconds the higher rates had won (3e-3: 14.11, 6e-3: 13.79 on the older data; 6e-3: 12.83, 1.2e-2: 12.69 on the corrected data),
+so the best rate falls as the run gets longer; the long run uses 3e-3. Stockfish regret of the same three checkpoints points the other
+way (2.61 / 2.52 / 2.44), so this choice is a judgement, not a proven gain. The 4.86M network matched the 2.98M one after seeing a
+third fewer positions, so with about twenty times the training time the larger size is preferred.
+
+**The run:** 7,624,381 parameters (below the 9M model's 8,954,240), batch 512, learning rate 3e-3 with cosine decay, Leela labels (weight 1.0), value weight 0.2,
+auxiliary weights 0.4 / 0.2, phase sampling, softened-target weight 8, until about 11:15 (TR) on 31 December. If the 100-step check runs out of memory
+or falls below 3,300 positions per second, the next smaller size (6.32M, then 4.88M) is used with everything else unchanged. If the run is
+interrupted it resumes from its last full state; the interruption is reported.
+One change was made after the experiments, while reading the whole code before the start: positions are now drawn in passes in which each
+appears floor or ceiling of its sampling weight, because the GPU sampler used in the experiments rounds badly at 11 million positions. There is no
+polish stage, so training runs until 11:15 instead of 10:00.
+Matches and thresholds are the ones written above. If the 800 games against 9M score above 50%, the 800 confirmation games
+on seed 11 are played automatically.
