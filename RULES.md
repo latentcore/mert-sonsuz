@@ -58,3 +58,8 @@ What this would **not** be: beating DeepMind's 9M. That model was trained on tho
 - 30 December, test B, arm R1: the first run was stopped before any result. At 1,024 positions per forward pass
   the 9M-size network spilled out of the 8 GB card and crawled, which would have handicapped the rival. The batch
   of 1,024 is now accumulated from two forward passes of 512 (the same update); the chain was restarted.
+- 30 December, test B, arm R4: its first run turned into NaN in the first steps. Cause: with an odd head size
+  (136 / 8 = 17), torch 2.6's compiled attention backward returns NaN when the residual stream enters the first
+  block in float32. Fix: that arm casts the embedding sum to bf16 before the first block (same mathematics, same
+  settings). R1 to R3 (even head sizes) are unaffected and are not retrained: a NaN in any of them would have
+  spread to every weight through gradient clipping. R4 is retrained for 300 s and its three pairings replayed.

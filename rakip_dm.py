@@ -128,6 +128,7 @@ class Net(nn.Module):
     def __init__(self, d, target, layers=8, heads=8):
         super().__init__()
         self.d, self.target = d, target
+        self.bf16_first = (d // heads) % 2 == 1                  # odd head size (R4: 17), see forward
         self.tok = nn.Embedding(ACTIONS, d)                      # one table for FEN characters and moves
         self.pos = nn.Embedding(79, d)
         nn.init.trunc_normal_(self.tok.weight, 0.0, 0.02, -0.04, 0.04)
@@ -138,6 +139,10 @@ class Net(nn.Module):
 
     def forward(self, tokens):
         x = self.tok(tokens) * math.sqrt(self.d) + self.pos.weight[: tokens.shape[1]]
+        if self.bf16_first and torch.is_autocast_enabled("cuda"):
+            # torch 2.6 + torch.compile: with an odd head size the attention backward of the first block returns
+            # NaN if the residual stream enters in float32. Same mathematics, bf16 from the first block on.
+            x = x.to(torch.bfloat16)
         for b in self.blocks:
             x = b(x)
         return self.head(self.nf(x[:, -1]))
