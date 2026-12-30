@@ -55,4 +55,6 @@ child's value is flipped, with the published repetition setting. Behaviour cloni
 What this would **not** be: beating DeepMind's 9M. That model was trained on thousands of times more data.
 
 ## Changes after a run started
-None.
+- 30 December, test B, arm R1: the first run was stopped before any result. At 1,024 positions per forward pass
+  the 9M-size network spilled out of the 8 GB card and crawled, which would have handicapped the rival. The batch
+  of 1,024 is now accumulated from two forward passes of 512 (the same update); the chain was restarted.
