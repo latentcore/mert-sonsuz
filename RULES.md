@@ -78,3 +78,6 @@ Written at 21:05 (TR) in the run script, committed while the run was still in pr
 whole training order; same order and settings as 0.47, Leela share 1.0; 1,200 games against the 0.47 model
 (opening seed 9, 600 openings). At least 52.5%: Leela becomes the teacher of the long run. Otherwise our own model
 stays the teacher and the Leela question is closed. Any long run claimed with that teacher says so.
+
+**Result (added after the run):** 53.0% over 1,200 games (407 W, 459 D, 334 L), above the 52.5% line by a narrow
+margin (the 95% interval of one such match is about ±2 points). By the rule above, Leela is the teacher of the long run.
