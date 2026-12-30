@@ -81,3 +81,20 @@ stays the teacher and the Leela question is closed. Any long run claimed with th
 
 **Result (added after the run):** 53.0% over 1,200 games (407 W, 459 D, 334 L), above the 52.5% line by a narrow
 margin (the 95% interval of one such match is about ±2 points). By the rule above, Leela is the teacher of the long run.
+
+### 0.54 and 0.55 (architecture, 30 December evening)
+Both against the 0.49d model: same order, same Leela labels, same 300 seconds, 1,200 games (seed 9, 600 openings),
+kept only at 52.5% or more. The rules were in the run scripts before the runs but were not committed beforehand.
+0.54 (a multiplicative piece-pair relation added to the attention bias): 47.8%, dead. 0.55 (each candidate move reads,
+through a learned table, which pieces attack its destination square): 50.0%, dead.
+
+### 0.56 master-apprentice / DAgger (committed before its result exists)
+Written at about 22:30 (TR) in the run script and committed before the training starts. Our best 28-minute model
+(0.38) plays Stockfish (UCI_Elo 2300 to 2900, 30 ms per move); the first 6 to 12 plies are sampled from its own policy.
+Every position the games pass through is kept, except games whose first six plies equal one of the test openings. The
+Leela network labels these positions. In a 300-second run, a quarter of every batch (256 of 1,024, weighted by piece
+count toward the piece-count mix of our match positions) comes from them; the rest is the same Lichess order as 0.49d.
+These positions have no value or continuation target; their policy target is Leela's. Play is unchanged: one forward
+pass per move, no search. Rule: 1,200 games against 0.49d (seed 9, 600 openings); at least 52.5% and the method enters
+the long run, otherwise it is dead in this form. Any claim that uses these positions says that part of the training
+positions come from games of an earlier model of ours against Stockfish, labelled by Leela.

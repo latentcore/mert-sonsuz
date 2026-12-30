@@ -55,5 +55,7 @@ The signal passed the 75% rule. The full 28-minute duel has not been run yet, so
 | 0.49b Leela labels only × 0.49 | 53.4% | 412 | 457 | 331 | better than half |
 | 0.49b Leela labels only × 0.47 | 51.9% | 364 | 517 | 319 | ambiguous, rerun as 0.49d (see RULES.md) |
 | 0.49d Leela labels on the whole training order × 0.47 (equal terms) | 53.0% | 407 | 459 | 334 | **kept**, narrowly (threshold 52.5%) |
+| 0.54 multiplicative piece-pair relation in attention × 0.49d | 47.8% | 353 | 440 | 407 | dead |
+| 0.55 each candidate move reads who attacks its destination square × 0.49d | 50.0% | 392 | 417 | 391 | dead |
 
 The code of the experimental versions is not in this repository yet. The Leela network (BT3) is used only to label training positions; its licence is not confirmed, so neither its weights nor the reader code are here.
