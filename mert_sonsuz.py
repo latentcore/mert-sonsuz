@@ -506,7 +506,7 @@ def egit(a):
     ham, ema = olc(model, val, val.n), olc(ort, val, val.n)
     iyi = ort if ema >= ham else model
     torch.save(dict(model=iyi.state_dict(), adim=s, konum=s * a.parti, val_top1=max(ham, ema)), a.ckpt)
-    print(f"SONUÇ: {s * a.parti:,} konum | val top-1 ham {ham:.4f}, ortalama {ema:.4f} (IŞIK 0,4629 · ÇARK 0,4827) | {a.ckpt}", flush=True)
+    print(f"SONUÇ: {s * a.parti:,} konum | val top-1 ham {ham:.4f}, ortalama {ema:.4f} | {a.ckpt}", flush=True)
 
 
 # ------------------------------------------------------------------ oyun

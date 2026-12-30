@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""ÇARK satranç — paralel veri paketleyici (5 Aralık 2026).
+"""Paralel veri paketleyici (5 Aralık 2026).
 
 ChessFormerAI'nin parse_record / make_split_fn'i yalnız içe aktarılır (o klasör değiştirilmez).
 Ayarlar özgün koşuyla aynı: min_depth 12, max_pvs 4, soft_tau 0,03; 16M eğitim + 100K val + 100K test.
