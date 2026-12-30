@@ -67,3 +67,14 @@ What this would **not** be: beating DeepMind's 9M. That model was trained on tho
   full run (NaN by step 100; stopped after two minutes, before any result). It is replaced by writing out the same
   softmax attention for that arm (odd head size only), checked over several hundred training steps before the
   rerun. Settings unchanged; R1 to R3 use the same code path as before.
+
+## Test C: training lessons (added 30 December, evening)
+Versions 0.44 to 0.49b: a change is kept only if it scores at least 52.5% over 1,200 games against its control. These
+rules were written in the run scripts before each run; the scripts are not in this repository, so the commit time of
+this entry is not proof for them.
+
+### 0.49d (committed before its match result exists)
+Written at 21:05 (TR) in the run script, committed while the run was still in progress. The Leela network labels the
+whole training order; same order and settings as 0.47, Leela share 1.0; 1,200 games against the 0.47 model
+(opening seed 9, 600 openings). At least 52.5%: Leela becomes the teacher of the long run. Otherwise our own model
+stays the teacher and the Leela question is closed. Any long run claimed with that teacher says so.

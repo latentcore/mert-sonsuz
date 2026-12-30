@@ -25,3 +25,34 @@ Their counting rule: every solver move of the line must match; any mate counts. 
 | `dm_puzzles_9m_ema.json` | DeepMind 9M, published averaged weights | 8,638 | 86.38% |
 
 The model names inside the JSON files are those of the script at the time of the run.
+
+## Same-budget duel, test B (results)
+300 s arms R1-R4 (DeepMind's methods, our data and time). R4 was rerun after the NaN fix. Score is for the first name.
+
+| Match | Score | W | D | L |
+|---|---|---|---|---|
+| R1 × R2 | 43.9% | 125 | 101 | 174 |
+| R1 × R3 | 37.8% | 112 | 78 | 210 |
+| R2 × R3 | 36.9% | 109 | 77 | 214 |
+| R1 × R4 | 31.2% | 88 | 74 | 238 |
+| R2 × R4 | 31.2% | 89 | 72 | 239 |
+| R3 × R4 | 27.4% | 93 | 33 | 274 |
+| **signal: Mert∞ 0.38 (300 s) × R4** | 97.6% | 1142 | 58 | 0 |
+
+The signal passed the 75% rule. The full 28-minute duel has not been run yet, so there is no duel claim.
+
+## Training-lesson experiments (5-minute arms unless stated)
+
+| Experiment | Score | W | D | L | Verdict |
+|---|---|---|---|---|---|
+| 0.44 one-step self-look lesson × 0.38 (300 s) | 48.6% | 300 | 566 | 334 | dead |
+| 0.45 two-ply lesson × control | 48.9% | 298 | 577 | 325 | dead |
+| 0.46 punishment loss × control | 49.8% | 303 | 590 | 307 | dead |
+| 0.47 clean labels (teacher: our own 28-min model) × 0.38 (300 s) | 53.9% | 358 | 577 | 265 | **kept** |
+| 0.48 4.86M model (28 min) × best 3M | 48.8% | 274 | 623 | 303 | no gain |
+| 0.48 4.86M model (28 min) × DeepMind 9M | 8.1% | 4 | 57 | 339 | info |
+| 0.49 half Leela labels × 0.47 | 50.6% | 334 | 547 | 319 | ambiguous |
+| 0.49b Leela labels only × 0.49 | 53.4% | 412 | 457 | 331 | better than half |
+| 0.49b Leela labels only × 0.47 | 51.9% | 364 | 517 | 319 | ambiguous, rerun as 0.49d (see RULES.md) |
+
+The code of the experimental versions is not in this repository yet. The Leela network (BT3) is used only to label training positions; its licence is not confirmed, so neither its weights nor the reader code are here.
