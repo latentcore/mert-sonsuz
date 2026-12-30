@@ -38,7 +38,8 @@ BURA = M.BURA
 def acilislar(n, tohum):
     """6 yarım hamle: Stockfish'in en iyi 4 hamlesinden (en iyiye 0,5 piyon içinde) rastgele; son konum ±0,6 piyon.
     Bir kez üretilir, dosyadan okunur: bütün kollar aynı açılışları oynar."""
-    yol = os.path.join(BURA, f"acilis_{tohum}.json")
+    yol = os.path.join(BURA, "openings", f"acilis_{tohum}.json")
+    os.makedirs(os.path.dirname(yol), exist_ok=True)
     if os.path.exists(yol):
         with open(yol, encoding="utf-8") as f:
             A = json.load(f)

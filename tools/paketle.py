@@ -16,9 +16,9 @@ from collections import deque
 import numpy as np
 
 sys.dont_write_bytecode = True
-CF = os.path.dirname(os.path.abspath(__file__))
-KAYNAK = os.environ.get("LICHESS_EVAL", os.path.join(os.path.dirname(os.path.abspath(__file__)), "lichess_db_eval.jsonl.zst"))
-BURA = os.path.dirname(os.path.abspath(__file__))
+CF = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+KAYNAK = os.environ.get("LICHESS_EVAL", os.path.join(CF, "lichess_db_eval.jsonl.zst"))
+BURA = CF
 SPLITLER = ("train", "val", "test")
 PARCA = 2000
 PP = SPLIT_FN = None

@@ -1,33 +1,102 @@
-# Mert∞
+# Mert-sonsuz (Mert∞)
 
-Aramasız, hamleyi tek bakışta seçen küçük bir satranç ağı. 2.979.516 parametre, tek laptop (RTX 4060 8 GB), 28 dakika eğitim.
+**A 3-million-parameter chess network that picks its move in a single forward pass, trained in 28 minutes on
+one laptop GPU.** No search, no engine at play time.
 
-## Ölçülen (30 Aralık 2026)
+The goal is to beat DeepMind's published 9M searchless chess model head to head under that budget.
+**We are not there yet:** 7.8% over 800 games, roughly 430 Elo behind. This repository holds the model, the
+training code, the match harness and the records, so that every number can be checked.
 
-| Sınav | Sonuç |
+[Türkçe özet](README.tr.md)
+
+## Measured (30 December 2026, version 0.38)
+
+| Test | Result | Record |
+|---|---|---|
+| vs DeepMind 9M, its own settings, 800 games | **7.81%** (10 W, 105 D, 685 L) | [results/](results/) |
+| vs Stockfish `UCI_Elo 2000`, 100 ms, 200 games | **76.5%**, about 2205 on that ladder | [results/](results/) |
+| vs our previous best, 600 games | 55.2% | [results/](results/) |
+| Top-1 agreement with the engine (validation) | 0.5155 | |
+| Mean winning-chance lost per move (5,000 positions) | 2.54 points | |
+
+The Stockfish ladder numbers are not FIDE Elo and are not comparable with the Elo in DeepMind's paper.
+
+## Side by side
+
+| | Mert∞ 0.38 | DeepMind 9M |
+|---|---|---|
+| Parameters | 2,979,516 | 8,954,240 |
+| Forward passes per move | 1 | one per legal move |
+| Training | 28 minutes, RTX 4060 Laptop (8 GB), about 12M positions | 10M steps of 4,096 examples on TPUs |
+| Input | 64 squares, castling, en passant | FEN characters and the candidate move |
+
+**Note on the opponent.** `rakip9m.py` is our PyTorch port of DeepMind's published weights. It scores 86.4% on
+their puzzle set, while their paper reports 88.9%; we have not found the cause. Read "9M" here as "the
+published weights, as run by this port".
+
+## How the network works
+- One token per square; 8 transformer layers, width 192, 6 heads.
+- Attention biases: relative square offset, position-dependent templates (Geometric Attention Bias),
+  learned **ray transmittance** (how much each piece blocks a line) and piece-relative geometry.
+- From-square x to-square policy head; HL-Gauss value and WDL heads.
+- Training-only helpers: the board 4 and 8 plies later, and the opponent's reply.
+- Muon for the matrices, AdamW for the rest, EMA, cosine schedule, all data kept on the GPU.
+
+## Quick start
+Needs Python 3.13, an NVIDIA GPU with 8 GB and a [Stockfish](https://stockfishchess.org/download/) binary
+(labels of the openings, adjudication and ladder only).
+
+```bash
+pip install -r requirements.txt
+export STOCKFISH=/path/to/stockfish
+export LICHESS_EVAL=/path/to/lichess_db_eval.jsonl.zst   # database.lichess.org, CC0
+
+python data.py --small          # 1M positions, to check the pipeline; drop --small for the full set
+python saflik.py mert_sonsuz    # purity check
+python mert_sonsuz.py --egit --butce 1680 --lr 6e-3 --deger 0.2 --ag 0.4 --ac 0.2 --faz faz_hedef.json --ckpt mert.pt
+
+python rakip9m.py --download    # DeepMind's published weights
+MERT=mert_sonsuz ACILIS=200 python mac.py mert.pt run1
+```
+
+PowerShell uses `$env:STOCKFISH="..."` instead of `export`.
+
+**Reproducibility.** The full data set and the 28-minute recipe are what produced the table. `--small` only
+proves the pipeline runs. Trained weights are not in the repository, and GPU sampling is not bit-identical
+between runs, so expect small differences. The data file used was 1,184,094,867 bytes
+(sha256 starting `379bb89b39947b78`); Lichess replaces its file every month.
+
+## Layout
+| Path | What it is |
 |---|---|
-| DeepMind 9M (yayınlanan ağırlık, kendi tekrar ayarıyla), 800 maç | %7,8 |
-| Stockfish `UCI_Elo 2000` (100 ms), 200 maç | %76,5 → o cetvelde ≈2205 |
-| Stockfish `UCI_Elo 2300`, 500 maç (bir önceki sürüm, 0.34) | %65 |
-| Motorun en iyi hamlesiyle eşleşme (val) | 0,5155 |
+| `mert_sonsuz.py` | model and training, one file |
+| `data.py` | one command for the training data |
+| `mac.py` | matches against 9M, Stockfish or another of our models |
+| `rakip9m.py` | DeepMind's 9M in PyTorch |
+| `saflik.py`, [`PURITY.md`](PURITY.md) | the rules and their automatic check |
+| `openings/`, `results/` | the openings and match records behind the numbers |
+| `tools/` | data packing, move labelling, regret measurement |
+| `chessformer/` | board encoding and Lichess parsing |
 
-Hedef 9M'yi kafa kafaya geçmek; **henüz çok uzağız** (kaba fark ≈440 Elo). Bu sayılar FIDE Elo'su değildir.
+Code comments and some identifiers are in Turkish: `egit` train, `butce` time budget (s), `mac` match,
+`saflik` purity, `rakip` opponent, `acilis` opening.
 
-## Kurallar
+## What worked and what did not
+Each idea got a pass/fail rule written before it was run.
 
-`SAFLIK.md`: hamle seçiminde ağ tam bir kez çağrılır; arama, motor, elle hesaplanmış girdi yok. Her yeni sürümde `python saflik.py mert_sonsuz`.
-Dürüstlük notları: ışın geçirgenliği (iki kare arasındaki kareler) mimarinin içinde ve 9M'de yok; eğitim etiketleri Lichess'in Stockfish değerlendirmeleri.
+**Kept:** position-dependent attention templates, a much higher learning rate, a lower value-loss weight, the
+future-board and reply targets, sampling positions by game phase, and fixing a data bug that had silently
+removed every castling move from the targets.
 
-## Çalıştırma
+**Dropped** (did not clear the bar): training on per-move values (several forms), per-move tokens, looping
+the middle layers for "longer thinking", extra puzzle data, hard-position resampling, wider or deeper
+variants at this time budget, and most optimizer tweaks.
 
-1. `pip install -r requirements.txt`, bir de Stockfish (`STOCKFISH` ortam değişkeni).
-2. Lichess değerlendirme dosyası (`lichess_db_eval.jsonl.zst`, database.lichess.org, CC0): `LICHESS_EVAL=<yol>`.
-3. `python paketle.py` → `veri/` · sonra `python duzelt_paket.py --parca 11` → `veri_rok/` (rok hedeflerini düzeltir).
-4. `python mert_sonsuz.py --egit --butce 1680 --lr 6e-3 --deger 0.2 --ag 0.4 --ac 0.2 --faz faz_hedef.json --ckpt mert.pt`
-5. Maç: `MERT=mert_sonsuz ACILIS=200 python mac.py mert.pt deneme` (rakip 9M: ağırlığı DeepMind'ın `searchless_chess` deposundan, CC-BY 4.0; `rakip_9M/indirilen/` altına).
+## Credits
+Ideas and data this builds on: DeepMind's *Amortized Planning with Large-Scale Transformers* and the
+[`searchless_chess`](https://github.com/google-deepmind/searchless_chess) code and weights (Apache 2.0 /
+CC-BY 4.0), Geometric Attention Bias, Muon, HL-Gauss, and the [Lichess database](https://database.lichess.org/)
+(CC0). The code was written with Claude. This project is not affiliated with Google, DeepMind or Anthropic.
 
-## Daha büyük ekran kartı hakkında
-
-Rekor iddiası **tek laptop ve 30 dakika** koşuluyla kuruluyor. Daha güçlü kartta yapılan koşular deneme ve araştırma içindir; iddiaya karıştırılmaz.
-
-© 2026 Mert Yünlü. Tüm hakları saklıdır (ayrıntı: `LICENSE`). Özel depo; herkese açık yapma kararı proje sahibinindir.
+## Licence
+© 2026 Mert Yünlü. **All rights reserved.** Shared privately for review; see [`LICENSE`](LICENSE).

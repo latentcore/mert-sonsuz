@@ -16,7 +16,8 @@ import numpy as np
 import torch
 
 sys.stdout.reconfigure(encoding="utf-8")
-BURA = os.path.dirname(os.path.abspath(__file__))
+BURA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, BURA)
 
 
 def yukle(yol):

@@ -27,7 +27,7 @@ import numpy as np
 import orjson
 
 sys.dont_write_bytecode = True
-BURA = os.path.dirname(os.path.abspath(__file__))
+BURA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CF = BURA
 KAYNAK = os.environ.get("LICHESS_EVAL", os.path.join(BURA, "lichess_db_eval.jsonl.zst"))
 ESKI = os.environ.get("VERI", os.path.join(BURA, "veri"))
@@ -40,6 +40,16 @@ HEDEF = ("pv_ids", "pv_w", "value_level", "wdl", "g4", "g8", "cevap")
 PP = SPLIT_FN = TB = None
 
 
+def hedefler():
+    """Paketlemenin yazdığı konum sayıları (küçük koşular için); yoksa tam koşunun sayıları."""
+    yol = os.path.join(ESKI, "dataset_manifest.json")
+    if not os.path.isfile(yol):
+        return 16_000_000, 100_000, 100_000
+    with open(yol, "rb") as f:
+        s = orjson.loads(f.read())["splits"]
+    return tuple(s[a]["positions"] for a in ("train", "val", "test"))
+
+
 def isci_kur():
     global PP, SPLIT_FN, TB
     sys.dont_write_bytecode = True
@@ -47,7 +57,7 @@ def isci_kur():
     from chessformer import board as _tb
     from chessformer.data import preprocess
     PP, TB = preprocess, _tb
-    SPLIT_FN = PP.make_split_fn(16_000_000, 100_000, 100_000)[0]
+    SPLIT_FN = PP.make_split_fn(*hedefler())[0]
 
 
 def kare(s, ters):
@@ -352,7 +362,7 @@ def main():
     if a.sina:
         sina()
         return
-    egitim, val, ek = Yazici("train", a.parca, BOY), Yazici("val", 1, 100_000), []
+    egitim, val, ek = Yazici("train", a.parca, BOY), Yazici("val", 1, hedefler()[1]), []
     t0, satir, son = time.time(), 0, time.time()
     with mp.Pool(a.isci, initializer=isci_kur) as havuz:
         kuyruk, kaynak, bitti = deque(), satir_parcalari(), False

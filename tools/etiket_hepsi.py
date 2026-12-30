@@ -17,7 +17,7 @@ import sys
 import time
 
 sys.dont_write_bytecode = True
-BURA = os.path.dirname(os.path.abspath(__file__))
+BURA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VERI = os.environ.get("VERI", os.path.join(BURA, "veri"))
 STOCKFISH = os.environ.get("STOCKFISH", "stockfish")
 sys.path.insert(0, BURA)

@@ -2,7 +2,9 @@
 """DeepMind 9M (searchless_chess, ağırlık CC-BY 4.0) — PyTorch'a çevrilmiş rakip. Öğretmen olarak KULLANILMAZ.
 Jetonlayıcı, hamle sözlüğü ve model yapısı google-deepmind/searchless_chess deposundan (Apache 2.0).
 Arama yok, Stockfish yok; deposundaki tekrar kontrolü iki tarafa da verilmez.
-python rakip9m.py --sina | --bulmaca 500 | --mac"""
+python rakip9m.py --download        fetch DeepMind's published 9M weights (66 MB, CC-BY 4.0)
+python rakip9m.py --sina            sanity positions
+python rakip9m.py --bulmaca 500     Lichess puzzles (LICHESS_BULMACA=<lichess_db_puzzle.csv.zst>)"""
 import argparse
 import io
 import json
@@ -15,8 +17,25 @@ import time
 sys.dont_write_bytecode = True
 BURA = os.path.dirname(os.path.abspath(__file__))
 AGIRLIK = os.path.join(BURA, "rakip_9M", "indirilen", "9M", "6400000", "params")
-ISIK = os.path.dirname(os.path.abspath(__file__))     # eski kendi modellerimiz (depoda yok)
-sys.path.insert(0, ISIK)
+URL = "https://storage.googleapis.com/searchless_chess/checkpoints/9M.zip"
+
+
+def indir():
+    """DeepMind'ın yayınladığı 9M ağırlığını kendi adresinden indirip açar."""
+    import urllib.request
+    import zipfile
+    hedef = os.path.join(BURA, "rakip_9M", "indirilen")
+    os.makedirs(hedef, exist_ok=True)
+    zipyol = os.path.join(hedef, "9M.zip")
+    if not os.path.isfile(zipyol):
+        print("downloading", URL, flush=True)
+        urllib.request.urlretrieve(URL, zipyol + ".part")
+        os.replace(zipyol + ".part", zipyol)
+    with zipfile.ZipFile(zipyol) as z:
+        z.extractall(hedef)
+    assert os.path.isdir(AGIRLIK), AGIRLIK
+    print("ready:", AGIRLIK, flush=True)
+
 
 import chess  # noqa: E402
 import numpy as np  # noqa: E402
@@ -117,21 +136,6 @@ class Dokuz(torch.nn.Module):
         return L[int(v.argmax())]
 
 
-def bizimki(ad, dev):
-    """Eski saf ağlarımız: yalnız okunur."""
-    import isik as I
-    from chessformer.inference import select_move
-    if ad == 'isik':
-        ck = torch.load(os.path.join(ISIK, 'ckpt_isik_pilot1.pt'), map_location=dev, weights_only=False)
-        m = I.kur('isik', ck.get('ayar') or dict(d=256, L=3, h=8))
-    else:
-        ck = torch.load(os.path.join(I.SATRANC, 'ckpt_cark.pt'), map_location=dev, weights_only=False)
-        m = I.S.kur('cark')
-    m.load_state_dict(ck['model'])
-    m = m.to(dev).eval()
-    return lambda tahta: chess.Move.from_uci(select_move(m, tahta, dev).move), sum(p.numel() for p in m.parameters())
-
-
 def bulmacalar(n):
     import zstandard
     yol = os.environ.get('LICHESS_BULMACA', 'lichess_db_puzzle.csv.zst')
@@ -168,7 +172,11 @@ if __name__ == '__main__':
     ap.add_argument('--sina', action='store_true')
     ap.add_argument('--bulmaca', type=int, default=0)
     ap.add_argument('--cpu', action='store_true')
+    ap.add_argument('--download', action='store_true')
     a = ap.parse_args()
+    if a.download:
+        indir()
+        sys.exit(0)
     dev = torch.device('cpu' if a.cpu or not torch.cuda.is_available() else 'cuda')
     if dev.type == 'cpu':
         torch.set_num_threads(2)
@@ -185,7 +193,7 @@ if __name__ == '__main__':
             print(ad, '→', ', '.join(f'{m} %{100 * p:.0f}' for p, m in s), flush=True)
     if a.bulmaca:
         P = bulmacalar(a.bulmaca)
-        for ad, sec, n in [('9M', d.sec, d.n_param)] + [(k, *bizimki(k, dev)) for k in ('cark', 'isik')]:
+        for ad, sec, n in [('9M', d.sec, d.n_param)]:
             t = time.time()
             r = coz(sec, P)
             print(f'{ad}: {n:,} parametre | {len(P)} bulmacada birebir %{100 * r:.1f} | {time.time() - t:.0f} sn', flush=True)

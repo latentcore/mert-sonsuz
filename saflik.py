@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Saflık sınavı (SAFLIK.md). python saflik.py [mert_sonsuz]
+"""Saflık sınavı (PURITY.md). python saflik.py [mert_sonsuz]
 1) Kuralla hesaplanmış sütunlar değişince çıktı AYNEN kalıyor mu.
 2) Maçta hamle seçimi ağı tam bir kez mi çağırıyor.
 3) Seçim sırasında tahtada hamle oynatılıyor ya da motor açılıyor mu."""
