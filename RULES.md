@@ -137,3 +137,11 @@ Same recipe, labels and matches: 9M over 800 games (seeds 7 and 8), the 2-hour m
 games each (seed 9), Stockfish 2000 over 200 games. The record threshold above applies. A night run is neither a
 30-minute nor a 2-hour claim. A night-run model becomes our new best only if its score against 9M over 800 games is
 above the current best's and it scores at least 50% against that model over 1,200 games.
+
+### One night run instead (committed before any long-run training starts)
+Written at about 23:45 (TR) on 30 December, while labels were still being written. The author wants tonight's attempt to
+be as strong as possible, so neither the 2-hour 3M run nor the score-gated 5-hour run above is played. One run replaces
+them: the 4.86M model (0.53, batch 512), same recipe and labels, trained until 07:15 (TR) on 31 December (about 7 hours).
+Matches: 9M over 800 games (seeds 7 and 8), the previous best (0.38) over 1,200 games (seed 9), Stockfish 2000 over 200
+games. New best: above 7.81% against 9M and at least 50% against 0.38. The record threshold above applies. This is not a
+30-minute, 2-hour or 3M-class claim.
