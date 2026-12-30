@@ -1,0 +1,9 @@
+__pycache__/
+*.pt
+*.npz
+*.zst
+veri/
+veri_rok/
+rakip_9M/
+maclar/
+*.log
