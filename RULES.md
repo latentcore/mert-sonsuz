@@ -123,7 +123,7 @@ licence of the Leela network is not verified: its labels are used for our own ex
 been asked.
 
 ### Night run (committed before any long-run training starts)
-Written at about 23:45 (TR) on 30 December, while the training labels were still being written. It replaces the 2-hour
+Written at about 23:35 (TR) on 30 December, while the training labels were still being written. It replaces the 2-hour
 4.86M run above with a 5-hour run (18,000 seconds), chosen by the 2-hour 3M model's score s against 9M (800 games):
 
 | s | Next |
