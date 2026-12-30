@@ -98,3 +98,8 @@ These positions have no value or continuation target; their policy target is Lee
 pass per move, no search. Rule: 1,200 games against 0.49d (seed 9, 600 openings); at least 52.5% and the method enters
 the long run, otherwise it is dead in this form. Any claim that uses these positions says that part of the training
 positions come from games of an earlier model of ours against Stockfish, labelled by Leela.
+
+**Result (added after the run):** 49.8% over 1,200 games (368 W, 458 D, 374 L): dead in this form. The apprentice data was
+639,407 positions from the games finished by the generator's last checkpoint (7,000 games were planned; it was stopped
+there, before any result was seen). Training saw 2,173,952 positions against 2,179,072 for 0.49d. On the Lichess exam:
+regret 3.01 against 2.91, best move found 56.9% against 55.9%.
