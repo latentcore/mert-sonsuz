@@ -145,3 +145,25 @@ them: the 4.86M model (0.53, batch 512), same recipe and labels, trained until 0
 Matches: 9M over 800 games (seeds 7 and 8), the previous best (0.38) over 1,200 games (seed 9), Stockfish 2000 over 200
 games. New best: above 7.81% against 9M and at least 50% against 0.38. The record threshold above applies. This is not a
 30-minute, 2-hour or 3M-class claim.
+
+### Twelve-hour plan instead (committed before any long-run training starts)
+Written at about 00:11 (TR) on 31 December, after the training labels were finished. The author moved the deadline to
+noon. The one night run above never started: its script stopped at a wrong length check before training. It is replaced by:
+
+1. **Short experiments** until about 02:00, 300 seconds each, same positions, order and labels as 0.49d. They are judged by
+   a finer ruler than matches: the KL divergence from the teacher's move distribution on 40,960 held-out validation
+   positions, weighted by game phase. Two identical control runs set the noise. A change enters the recipe if its KL beats
+   the best recipe so far by more than twice the difference between the controls and its teacher regret (probability the
+   teacher gives its own first move minus the one it gives the student's) is not worse. Checked first on nine older
+   checkpoints: teacher regret puts all eight earlier match results of this family in the right order or within noise.
+2. **Polish lesson**: fine-tuning on the model's own candidate moves, scored by Stockfish at depth 8 (training only). Tested on
+   the 28-minute model; kept at 52.5% or more over 1,200 games (seed 9) against the same model fine-tuned equally long without it.
+3. **One long run** with the resulting recipe until about 10:00 (TR), then the polish lesson if it was kept. The size is fixed
+   before the run starts and stays below the 9M model's 8,954,240 parameters.
+4. **Matches**: 9M over 800 games (seeds 7 and 8), the previous best (0.38) over 1,200 games (seed 9), Stockfish 2000 over
+   200 games. New best and record thresholds are unchanged (record: above 50%, then 800 more games on seed 11).
+
+**Prior work found while planning.** A 6M-parameter single-pass network, CF-6M (arXiv 2409.12272, Table II), is reported about
+100 Elo above DeepMind's 9M model; it was trained on a server GPU. Beating the 9M model with a small network would
+therefore not be a first. Any claim here is about the training budget: one consumer laptop GPU, one night. A second paper
+(arXiv 2605.19091, Table 2) measures the released 9M model at 86.2% on DeepMind's puzzles, the same as our copy of it.
