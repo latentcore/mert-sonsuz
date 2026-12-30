@@ -30,4 +30,4 @@ Dürüstlük notları: ışın geçirgenliği (iki kare arasındaki kareler) mim
 
 Rekor iddiası **tek laptop ve 30 dakika** koşuluyla kuruluyor. Daha güçlü kartta yapılan koşular deneme ve araştırma içindir; iddiaya karıştırılmaz.
 
-Özel depo. Herkese açık yapma kararı proje sahibinindir.
+© 2026 Mert Yünlü. Tüm hakları saklıdır (ayrıntı: `LICENSE`). Özel depo; herkese açık yapma kararı proje sahibinindir.

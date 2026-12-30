@@ -1,0 +1,18 @@
+Mert∞ (mert-sonsuz)
+Copyright (c) 2026 Mert Yünlü (GitHub: latentcore). Tüm hakları saklıdır. All rights reserved.
+
+Bu depodaki kod, belgeler ve ölçülen sonuçlar Mert Yünlü'ye aittir. Depoya erişim verilmesi
+yalnız inceleme içindir. Yazılı izin olmadan kopyalanamaz, değiştirilip dağıtılamaz, yayımlanamaz,
+satılamaz, başka bir projede kullanılamaz ya da başkasının çalışması olarak gösterilemez.
+
+This repository is shared privately for review only. No licence to copy, modify, distribute,
+publish, sell or reuse it is granted without written permission from the copyright holder.
+
+Üçüncü taraf parçalar (yukarıdaki hak iddiası bunları kapsamaz; kendi lisansları geçerlidir)
+- rakip9m.py ve mac.py'deki maç/tekrar kuralları, google-deepmind/searchless_chess kodundan
+  uyarlanmıştır (değiştirilmiştir). Apache License 2.0:
+  https://www.apache.org/licenses/LICENSE-2.0
+- python-chess ve Stockfish (GPL-3.0) depoda yoktur; kurulumla gelir.
+- Lichess verisi CC0; DeepMind 9M ağırlığı CC-BY 4.0; ikisi de depoda yoktur.
+
+Kod, Claude (Anthropic) yardımıyla yazılmıştır. Google/DeepMind ya da Anthropic ile resmî bağ yoktur.
