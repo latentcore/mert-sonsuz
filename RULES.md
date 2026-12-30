@@ -103,3 +103,21 @@ positions come from games of an earlier model of ours against Stockfish, labelle
 639,407 positions from the games finished by the generator's last checkpoint (7,000 games were planned; it was stopped
 there, before any result was seen). Training saw 2,173,952 positions against 2,179,072 for 0.49d. On the Lichess exam:
 regret 3.01 against 2.91, best move found 56.9% against 55.9%.
+
+### Long runs (committed before either starts)
+Written in the run scripts on 30 December (21:36 and 21:48 TR) and committed here while the training labels are still
+being written, before either training run starts.
+
+**2-hour run (0.52).** Our recipe (learning rate 6e-3, value weight 0.2, continuation weights 0.4 and 0.2, piece-count
+sampling), Leela labels on the whole training pool (share 1.0), 7,200 seconds on one RTX 4060 laptop, 2.98M parameters.
+It becomes our new best only if it scores above 7.81% against 9M over 800 games (opening seeds 7 and 8) and at least
+50% against the previous best (0.38) over 1,200 games (seed 9).
+
+**2-hour run, 4.86M model (0.53).** Same recipe, labels and time (batch 512). Size verdict: at least 52.5% against the
+3M 2-hour model over 1,200 games means the larger model is used for later long runs.
+
+**Record threshold (both).** If a run scores above 50% against 9M over 800 games, 800 more games are played on an
+opening seed never used before (11); it counts only if the 95% lower bound of that score is above 50%. A 2-hour run is
+not a 30-minute claim and a 4.86M model is not in the 3M class; time, size and teacher are stated with any claim. The
+licence of the Leela network is not verified: its labels are used for our own experiments only until the Leela team has
+been asked.
