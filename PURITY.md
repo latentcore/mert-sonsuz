@@ -23,6 +23,11 @@ Targets come from Stockfish evaluations in the public Lichess database (DeepMind
 Stockfish targets). The compute spent to create those evaluations is not ours and is not counted in our
 30 minutes.
 
+The long run of 31 December learns its move choices from a teacher instead: the move distributions of a Leela Chess Zero network
+(BT3), written once for the training positions on the same laptop (about 100 minutes, reported separately). The value, future-board and
+reply targets still come from the Lichess evaluations. Nothing from Google is used: no data, weights, hardware or teacher. The teacher is
+never consulted during a game.
+
 ## Open point
 Ray transmittance: the architecture knows which squares lie between two squares and learns how much each
 piece blocks them. It is not a move rule and not search, but 9M does not have it.

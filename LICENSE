@@ -12,6 +12,10 @@ publish, sell or reuse it is granted without written permission from the copyrig
 - rakip9m.py, rakip_dm.py ve mac.py'deki maç/tekrar kuralları, google-deepmind/searchless_chess
   kodundan uyarlanmıştır (değiştirilmiştir). Apache License 2.0:
   https://www.apache.org/licenses/LICENSE-2.0
+- label_leela.py, lc0'ın net.proto ve converter.cc dosyalarını izler ve GPL-3.0-or-later ile
+  lisanslıdır; ayrı bir programdır, deponun geri kalanıyla yalnız veri dosyası alışverişi yapar:
+  https://www.gnu.org/licenses/gpl-3.0.html
+- Leela ağ dosyası depoda yoktur; kullanım koşulu kendi sayfasında yazmıyor.
 - python-chess ve Stockfish (GPL-3.0) depoda yoktur; kurulumla gelir.
 - Lichess verisi CC0; DeepMind 9M ağırlığı CC-BY 4.0; ikisi de depoda yoktur.
 
@@ -21,6 +25,10 @@ Third-party parts (not covered by the claim above; their own licences apply)
 - rakip9m.py, rakip_dm.py and the match and repetition rules in mac.py are adapted (modified)
   from google-deepmind/searchless_chess. Apache License 2.0:
   https://www.apache.org/licenses/LICENSE-2.0
+- label_leela.py follows lc0's net.proto and converter.cc and is licensed GPL-3.0-or-later; it is a
+  separate program that only exchanges data files with the rest of this repository:
+  https://www.gnu.org/licenses/gpl-3.0.html
+- The Leela network file is not in this repository; its page states no terms of use.
 - python-chess and Stockfish (GPL-3.0) are not in this repository; you install them.
 - Lichess data is CC0; DeepMind's 9M weights are CC-BY 4.0; neither is in this repository.
 

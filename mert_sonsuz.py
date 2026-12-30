@@ -1,15 +1,20 @@
 # -*- coding: utf-8 -*-
-"""Mert∞ 0.38: a searchless chess network that picks its move in one forward pass. 2,979,516 parameters.
+"""Mert∞: a searchless chess network that picks its move in one forward pass.
 
   64 square tokens · ray transmittance · Geometric Attention Bias · piece-relative geometry · from x to policy
 
-  python mert_sonsuz.py --egit                 train with the recipe behind the results (28 min)
-  python mert_sonsuz.py --egit --butce 300     a 5-minute run
-  python mert_sonsuz.py --sina                 data and mirroring self-check (CPU)
-  python mert_sonsuz.py --hiz                  100-step speed check
+Two sizes, chosen with the environment variable MERT_SIZE:
+  l  7.62M parameters, the long run (default)      s  2.98M parameters, the 28-minute run
 
-Identifiers are Turkish: egit train, butce time budget (s), hamle move, deger value, parti batch,
-tahta board, sina test, faz game phase, Veri data, Kayip loss, Katman layer.
+  python mert_sonsuz.py --egit --butce 35400 --ogretmen labels.npz     the long-run recipe (labels: label_leela.py)
+  python mert_sonsuz.py --sina                                         data and mirroring self-check (CPU)
+  python mert_sonsuz.py --hiz --ogretmen labels.npz                    100-step speed and memory check
+  MERT_SIZE=s python mert_sonsuz.py --egit --butce 1680 --parti 1024 --lr 6e-3 --yumusak 0 --ogretmen ""      the 0.38 recipe
+
+An interrupted run continues from <ckpt>.tam when the same command is started again.
+
+Identifiers are Turkish: egit train, butce time budget (s), hamle move, deger value, parti batch, ogretmen teacher,
+yumusak soft, tahta board, sina test, faz game phase, Veri data, Kayip loss, Katman layer.
 """
 import argparse
 import json
@@ -47,10 +52,14 @@ CKPT = os.path.join(BURA, "mert.pt")
 
 V = TB.VOCAB_SIZE
 PAD = 128                   # legal moves per position (at most 118 seen in the data)
-D, H, L, FF = 192, 6, 8, 320
+BOY = os.environ.get("MERT_SIZE", "l")
+D, H, L, FF = {"s": (192, 6, 8, 320), "l": (320, 10, 8, 640)}[BOY]      # width, heads, layers, feed-forward
 G1, G2, GS = 8, 32, 32      # Geometric Attention Bias: 8 numbers per square → 32 → 32 templates per head
 DA = 0.2                    # value loss weight
 AG, AC = 0.4, 0.2           # auxiliary losses (future board, opponent's reply)
+ALFA = 0.0                  # weight of the teacher's move distribution in the policy target (1 = teacher only)
+YW, YB = 0.0, 32            # softened-target loss weight, width of its head
+YALNIZ_EGITIM = ("gelecek", "c_nereden", "c_nereye", "y_nereden", "y_nereye", "y_terfi")     # heads never used in play
 
 
 # ------------------------------------------------------------------ geometry
@@ -159,6 +168,7 @@ class MertSonsuz(nn.Module):
         self.gelecek = nn.Linear(D, 26)                       # training only: square 4 and 8 plies later (13 + 13)
         self.c_nereden = nn.Linear(D, 64)                     # training only: the opponent's reply
         self.c_nereye = nn.Linear(D, 64)
+        self.y_nereden, self.y_nereye, self.y_terfi = nn.Linear(D, YB), nn.Linear(D, YB), nn.Linear(D, 5)   # training only: softened policy
         ft, pr, _ = hamle_tablolari()
         self.register_buffer("ft", ft, persistent=False)
         self.register_buffer("pr", pr, persistent=False)
@@ -166,12 +176,21 @@ class MertSonsuz(nn.Module):
         self.register_buffer("gidx", goreli_indeks(), persistent=False)
         for n, p in self.named_parameters():
             if p.dim() == 2 and (n.startswith("katmanlar.") and not n.endswith("goreli")
-                                 or n.split(".")[0] in ("pol", "nereden", "nereye", "terfi", "d1", "d2", "deger", "wdl", "meta", "tas", "gelecek", "c_nereden", "c_nereye")):
+                                 or n.split(".")[0] in ("pol", "nereden", "nereye", "terfi", "d1", "d2", "deger", "wdl", "meta", "tas", "gelecek", "c_nereden", "c_nereye", "y_nereden", "y_nereye", "y_terfi")):
                 nn.init.normal_(p, 0.0, 0.02 / math.sqrt(2 * L) if n.endswith(("o.weight", "f2.weight")) else 0.02)
             elif n.endswith(".bias"):
                 nn.init.zeros_(p)
         with torch.no_grad():
             self.opak[:, 0] = -4.0                            # empty squares start transparent
+
+    def load_state_dict(self, sd, strict=True, **k):
+        """Checkpoints of other versions may lack a training-only head or carry an abandoned one; everything used in play must match."""
+        if sd["tas.weight"].shape[1] != D:
+            raise SystemExit(f"This checkpoint has width {sd['tas.weight'].shape[1]}, this process uses {D}: set MERT_SIZE (l = 320, s = 192).")
+        kendi = self.state_dict()
+        sd = {a: v for a, v in sd.items() if a in kendi or a.split(".")[0] not in ("ic1", "ic2")}
+        sd.update({a: v for a, v in kendi.items() if a not in sd and a.split(".")[0] in YALNIZ_EGITIM})
+        return super().load_state_dict(sd, strict=strict, **k)
 
     def forward(self, p, m, legal, ek=False):
         """p: (B,64) pieces, m: (B,12) meta, legal: (B,n) move ids → (policy (B,n), value (B,128), wdl (B,3))."""
@@ -202,7 +221,9 @@ class MertSonsuz(nn.Module):
         if not ek:
             return pol, self.deger(z), self.wdl(z)
         cev = (self.c_nereden(x) @ self.c_nereye(x).transpose(1, 2)).reshape(B, 4096) / 8.0
-        return pol, self.deger(z), self.wdl(z), self.gelecek(x).view(B, 64, 2, 13), cev
+        yf = (self.y_nereden(h) @ self.y_nereye(h).transpose(1, 2)).reshape(B, 4096) / math.sqrt(YB)
+        yum = yf.gather(1, self.ft[legal]) + self.y_terfi(h).reshape(B, 320).gather(1, self.pr[legal])
+        return pol, self.deger(z), self.wdl(z), self.gelecek(x).view(B, 64, 2, 13), cev, yum
 
 
 class Kayip(nn.Module):
@@ -211,12 +232,21 @@ class Kayip(nn.Module):
         self.model = model
         self.register_buffer("tablo", build_hl_gauss_table(128), persistent=False)
 
-    def forward(self, p, m, legal, maske, pv, w, deger, wdl, g4, g8, cevap):
-        pol, vl, wl, gel, cev = self.model(p, m, legal, ek=True)
+    def forward(self, p, m, legal, maske, pv, w, deger, wdl, g4, g8, cevap, og):
+        pol, vl, wl, gel, cev, yum = self.model(p, m, legal, ek=True)
         lp = F.log_softmax(pol.float().masked_fill(~maske, -1e4), dim=-1)
         hedef = (((legal[:, :, None] == pv[:, None, :]) & maske[:, :, None]) * w[:, None, :]).sum(-1)
         hedef = hedef / hedef.sum(-1, keepdim=True).clamp(min=1e-8)
-        k1 = -(hedef * lp).sum(-1).mean()                                        # policy: engine's best lines
+        # policy: the teacher's distribution over all legal moves; rows without a teacher fall back to the engine's best lines
+        hocali = (og.sum(-1, keepdim=True) > 0).float()
+        k1 = -(((1 - hocali * ALFA) * hedef + hocali * ALFA * og) * lp).sum(-1).mean()
+        # softened policy, its own head: teacher^(1/4); moves outside the teacher's first 16 count as half of the 16th
+        ky = 0.0
+        if YW > 0:
+            enaz = torch.where(og > 0, og, 1.0).min(-1, keepdim=True).values * 0.5
+            yh = (torch.where(og > 0, og, enaz).clamp(min=1e-6) * maske) ** 0.25 * maske
+            yh = yh / yh.sum(-1, keepdim=True).clamp(min=1e-8)
+            ky = -((yh * F.log_softmax(yum.float().masked_fill(~maske, -1e4), dim=-1)).sum(-1) * hocali[:, 0]).mean()
         gec = deger >= 0                                                         # rows with an engine value
         k2 = -((self.tablo[deger.clamp(min=0)] * F.log_softmax(vl.float(), dim=-1)).sum(-1) * gec).sum() / gec.sum()
         k3 = (F.cross_entropy(wl.float(), wdl, reduction="none") * gec).sum() / gec.sum()
@@ -230,7 +260,7 @@ class Kayip(nn.Module):
             kg = kg + 0.5 * ((ce * deg).sum() / deg.sum().clamp(min=1) + (ce * ayn).sum() / ayn.sum().clamp(min=1))
         cv = cevap >= 0
         kc = (F.cross_entropy(cev.float(), self.model.ft[cevap.clamp(min=0)], reduction="none") * cv).sum() / cv.sum().clamp(min=1)
-        return k1 + DA * k2 + 0.15 * k3 + AG * kg + AC * kc, top1.detach()
+        return k1 + DA * k2 + 0.15 * k3 + AG * kg + AC * kc + YW * ky, top1.detach()
 
 
 # ------------------------------------------------------------------ data (all on the GPU)
@@ -391,14 +421,50 @@ def faz_agirligi(veri, yol):
 
 
 def sira_cek(veri, agirlik):
+    """One pass over the pool: a position appears floor or ceiling of its weight times (expected value = weight), shuffled.
+    Done on the CPU in float64: torch.multinomial on the GPU rounds badly at 11 million categories."""
     if agirlik is None:
-        return torch.randperm(veri.n, device=veri.dev)
-    return torch.multinomial(agirlik, veri.n, replacement=True)
+        return torch.randperm(veri.n)
+    w = agirlik.double().cpu()
+    w = w * (len(w) / w.sum())
+    kac = torch.floor(w + torch.rand(len(w), dtype=torch.float64)).long()
+    i = torch.repeat_interleave(torch.arange(len(w)), kac)
+    return i[torch.randperm(len(i))]
+
+
+class Ogretmen:
+    """Teacher labels written by label_leela.py: the first 16 moves (index into the legal list, probability). Kept in CPU memory."""
+
+    def __init__(self, yol, n):
+        z = np.load(yol)
+        self.ti, self.tp = torch.from_numpy(z["ti"]), torch.from_numpy(z["tp"])
+        sira = torch.from_numpy(z["sira"].astype(np.int64))
+        self.yer = torch.full((n,), -1, dtype=torch.int32)
+        self.yer[sira] = torch.arange(len(sira), dtype=torch.int32)
+        print(f"teacher labels: {int((self.yer >= 0).sum()):,} positions ({100 * float((self.yer >= 0).float().mean()):.0f}% of the pool)", flush=True)
+
+    def al(self, idx, dev):
+        """(B, PAD) teacher probabilities; an unlabelled row is all zero."""
+        y = self.yer[idx].long()
+        c = y.clamp(min=0)
+        og = torch.zeros((len(idx), PAD)).scatter_(1, self.ti[c].long(), self.tp[c].float()) * (y >= 0)[:, None]
+        return og.pin_memory().to(dev, non_blocking=True) if dev.type == "cuda" else og
+
+
+def kaydet(nesne, yol):
+    """Atomic save; a locked file skips this save instead of killing the run."""
+    try:
+        torch.save(nesne, yol + ".yeni")
+        os.replace(yol + ".yeni", yol)
+        return True
+    except (OSError, RuntimeError) as h:
+        print(f"   save skipped: {h}", flush=True)
+        return False
 
 
 def egit(a):
     dev = torch.device("cuda")
-    torch.manual_seed(1)
+    torch.manual_seed(a.tohum)
     t = time.time()
     veri = Veri("train", dev, a.parca)
     val = Veri("val", dev)
@@ -407,14 +473,31 @@ def egit(a):
     ort = MertSonsuz().to(dev)                              # weight average (EMA)
     ort.load_state_dict(model.state_dict())
     ort.eval()
-    print(f"Mert∞ 0.38: {sum(p.numel() for p in model.parameters()):,} parameters | batch {a.parti} | budget {a.butce:.0f} s", flush=True)
+    print(f"Mert∞ {BOY}: {sum(p.numel() for p in model.parameters()):,} parameters | batch {a.parti} | budget {a.butce:.0f} s", flush=True)
     muon, adam = optlar_kur(model)
     ileri = torch.compile(Kayip(model).to(dev))
     yansi = hamle_tablolari()[2].to(dev)
     agirlik = faz_agirligi(veri, a.faz) if a.faz else None
-    perm, yer = sira_cek(veri, agirlik), 0
+    hoca = Ogretmen(a.ogretmen, veri.n) if a.ogretmen else None
+    bos = torch.zeros((a.parti, PAD), device=dev)
+    cperm, yer = sira_cek(veri, agirlik), 0
     ps, os_ = list(model.parameters()), list(ort.parameters())
-    s, t0, son_olcum = 0, time.time(), 0.0
+    s, son_olcum, onceki, tam = 0, 0.0, 0.0, a.ckpt + ".tam"
+    if os.path.isfile(tam) and not a.adim:                  # interrupted run: continue from the last full state
+        z = torch.load(tam, map_location="cpu", weights_only=True)
+        model.load_state_dict(z["model"])
+        ort.load_state_dict(z["ort"])
+        adam.load_state_dict(z["adam"])
+        muon.buf = [b.to(dev) for b in z["muon"]]
+        s, onceki, son_olcum, yer, cperm = z["s"], z["gecen"], z["son_olcum"], z["yer"], z["perm"].long()
+        torch.set_rng_state(z["rng"])
+        torch.cuda.set_rng_state(z["crng"])
+        print(f"RESUMED at step {s:,}, {onceki:.0f} s", flush=True)
+        del z
+    perm = cperm.to(dev)
+    ilk_s, son_tam, t0 = s, onceki, time.time() - onceki
+    kotu_say = torch.zeros((), dtype=torch.int64, device=dev)
+    saglam = lambda: bool(torch.stack([torch.isfinite(q).all() for q in ps + os_]).all())
     while True:
         gecen = time.time() - t0
         k = gecen / a.butce
@@ -424,16 +507,22 @@ def egit(a):
         if k > 0.08:
             c *= 0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * (k - 0.08) / 0.92))
         lr = a.lr * c
-        if yer + a.parti > veri.n:
-            perm, yer = sira_cek(veri, agirlik), 0
-        idx = perm[yer:yer + a.parti]
+        if yer + a.parti > len(perm):
+            cperm, yer = sira_cek(veri, agirlik), 0
+            perm = cperm.to(dev)
+        idx, cidx = perm[yer:yer + a.parti], cperm[yer:yer + a.parti]
         yer += a.parti
+        og = hoca.al(cidx, dev) if hoca else bos            # indexed by place in the legal list, so mirroring leaves it valid
         parti, f = yansit(veri.parti(idx), yansi)
-        parti = parti + veri.devam(idx, f, yansi)
+        parti = parti + veri.devam(idx, f, yansi) + (og,)
         with torch.autocast("cuda", dtype=torch.bfloat16):
             kayip, top1 = ileri(*parti)
         kayip.backward()
-        torch.nn.utils.clip_grad_norm_(ps, 1.0)
+        kotu = ~torch.isfinite(torch.nn.utils.clip_grad_norm_(ps, 1.0))
+        kotu_say += kotu
+        for q in ps:                                        # a non-finite gradient becomes a zero step
+            if q.grad is not None:
+                q.grad.masked_fill_(kotu, 0.0)
         for g in adam.param_groups:
             g["lr"] = lr
         adam.step()
@@ -448,25 +537,34 @@ def egit(a):
                 torch._foreach_copy_(os_, ps)
             else:
                 torch._foreach_lerp_(os_, ps, 0.002)
-        if s == 1:
+        if s == ilk_s + 1:
             torch.cuda.synchronize()
-            print(f"first step (compile included) {time.time() - t0:.0f} s", flush=True)
-            t0 = time.time()        # compile time is not part of the training budget
-            t_h, s_h = time.time(), 1
+            print(f"first step (compile included) {time.time() - t0 - onceki:.0f} s", flush=True)
+            t0 = time.time() - onceki        # compile time is not part of the training budget
+            t_h, s_h = time.time(), s
         elif s % 20 == 0:
             torch.cuda.synchronize()
-        if s == 20:
+        if s == ilk_s + 20:
             t_h, s_h = time.time(), s
         if s % 200 == 0 or (a.adim and s == a.adim):
             torch.cuda.synchronize()
             hiz = (s - s_h) * a.parti / max(1e-6, time.time() - t_h)
             print(f"[{time.strftime('%H:%M:%S')}] step {s} | {time.time() - t0:.0f}/{a.butce:.0f} s | loss {float(kayip):.3f} "
-                  f"top1 {float(top1):.3f} | {hiz:,.0f} positions/s | {s * a.parti / 1e6:.1f}M positions", flush=True)
+                  f"top1 {float(top1):.3f} | {hiz:,.0f} positions/s | {s * a.parti / 1e6:.1f}M positions"
+                  + (f" | skipped steps {int(kotu_say)}" if int(kotu_say) else ""), flush=True)
         if not a.adim and time.time() - t0 - son_olcum > 330:
             son_olcum = time.time() - t0
+            if not saglam():
+                raise SystemExit("Error: weights are not finite; the last good checkpoint is kept")
             v_top = olc(ort, val, 20000)
-            torch.save(dict(model=ort.state_dict(), adim=s, konum=s * a.parti), a.ckpt)
-            print(f"   validation (averaged weights, 20k) top1 {v_top:.4f}, saved", flush=True)
+            if kaydet(dict(model=ort.state_dict(), adim=s, konum=s * a.parti), a.ckpt):
+                print(f"   validation (averaged weights, 20k) top1 {v_top:.4f}, saved", flush=True)
+        if not a.adim and time.time() - t0 - son_tam > a.tam_sn:
+            son_tam = time.time() - t0
+            if not saglam():
+                raise SystemExit("Error: weights are not finite; the last good checkpoint is kept")
+            kaydet(dict(model=model.state_dict(), ort=ort.state_dict(), adam=adam.state_dict(), muon=muon.buf, s=s, gecen=son_tam,
+                        son_olcum=son_olcum, yer=yer, perm=cperm.int(), rng=torch.get_rng_state(), crng=torch.cuda.get_rng_state()), tam)
     torch.cuda.synchronize()
     if a.adim:
         print(f"VRAM {torch.cuda.max_memory_reserved() / 1e9:.1f} GB", flush=True)
@@ -551,10 +649,15 @@ if __name__ == "__main__":
     ap.add_argument("--sina", action="store_true", help="self-check (CPU)")
     ap.add_argument("--hiz", action="store_true", help="100-step speed check")
     ap.add_argument("--egit", action="store_true", help="train")
-    ap.add_argument("--butce", type=float, default=1680.0, help="training seconds")
-    ap.add_argument("--parti", type=int, default=1024, help="batch size")
+    ap.add_argument("--butce", type=float, default=35400.0, help="training seconds")
+    ap.add_argument("--parti", type=int, default=512, help="batch size")
     ap.add_argument("--parca", type=int, default=11, help="1M-position shards to load (what 8 GB holds)")
-    ap.add_argument("--lr", type=float, default=6e-3)
+    ap.add_argument("--lr", type=float, default=3e-3)
+    ap.add_argument("--ogretmen", default=os.path.join(BURA, "labels.npz"), help="teacher labels (label_leela.py); '' = engine lines only")
+    ap.add_argument("--alfa", type=float, default=1.0, help="teacher share of the policy target")
+    ap.add_argument("--yumusak", type=float, default=8.0, help="softened-target loss weight (needs a teacher)")
+    ap.add_argument("--tohum", type=int, default=1, help="random seed")
+    ap.add_argument("--tam-sn", type=float, default=1200.0, help="seconds between full states for resuming")
     ap.add_argument("--faz", default=os.path.join(BURA, "faz_hedef.json"), help="piece-count sampling target; '' = off")
     ap.add_argument("--deger", type=float, default=DA, help="value loss weight")
     ap.add_argument("--ag", type=float, default=AG, help="future-board loss weight")
@@ -563,6 +666,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     a.adim = 0
     AG, AC, DA = a.ag, a.ac, a.deger
+    ALFA, YW = (a.alfa, a.yumusak) if a.ogretmen else (0.0, 0.0)
     torch.backends.cuda.matmul.allow_tf32 = True
     if a.sina:
         sina()

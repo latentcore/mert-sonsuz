@@ -7,6 +7,9 @@ The goal is to beat DeepMind's published 9M searchless chess model head to head 
 **We are not there yet:** 7.8% over 800 games, roughly 430 Elo behind. This repository holds the model, the
 training code, the match harness and the records, so that every number can be checked.
 
+**Running now (31 December):** the same network at 7.6M parameters, still smaller than DeepMind's 9M and still one pass per move,
+trains overnight on the same laptop. How it will be judged was committed before it started: [RULES.md](RULES.md).
+
 [Türkçe özet](README.tr.md)
 
 ## Measured (30 December 2026, version 0.38)
@@ -45,6 +48,8 @@ scores 86.20% with the weights used in our matches (86.38% with their averaged w
 - From-square x to-square policy head; HL-Gauss value and WDL heads.
 - Training-only helpers: the board 4 and 8 plies later, and the opponent's reply.
 - Muon for the matrices, AdamW for the rest, weight averaging, cosine schedule, all data kept on the GPU.
+- The long run adds: width 320 and 10 heads, move distributions from a stronger network (Leela BT3) as the policy target, and an
+  extra training-only head for a softened version of that target.
 
 ## Quick start
 Needs Python 3.13, an NVIDIA GPU with 8 GB and a [Stockfish](https://stockfishchess.org/download/) binary
@@ -55,10 +60,14 @@ pip install -r requirements.txt
 export STOCKFISH=/path/to/stockfish
 export LICHESS_EVAL=/path/to/lichess_db_eval.jsonl.zst   # database.lichess.org, CC0
 
-python data.py --small          # 1M positions, to check the pipeline; drop --small for the full set
-python saflik.py mert_sonsuz    # purity check
-python mert_sonsuz.py --egit --ckpt mert.pt              # the 28-minute recipe behind the results
+# the long run, start to finish: data, teacher labels, training, 800 games against 9M (add --small to check the installation)
+python run.py --net BT3-768x15x24h-swa-2790000.pb.gz     # the teacher, from lczero.org/play/networks/bestnets
 
+# the 28-minute network behind the table above
+export MERT_SIZE=s
+python data.py
+python saflik.py mert_sonsuz    # purity check
+python mert_sonsuz.py --egit --butce 1680 --parti 1024 --lr 6e-3 --ogretmen "" --ckpt mert.pt
 python rakip9m.py --download    # DeepMind's published weights
 MERT=mert_sonsuz ACILIS=200 python mac.py mert.pt run1   # matches against 9M
 python tools/puzzles.py --download && python tools/puzzles.py mert.pt
@@ -67,14 +76,16 @@ python tools/puzzles.py --download && python tools/puzzles.py mert.pt
 PowerShell uses `$env:STOCKFISH="..."` instead of `export`.
 
 **Reproducibility.** The full data set and the 28-minute recipe are what produced the table. `--small` only
-proves the pipeline runs. Trained weights are not in the repository, and GPU sampling is not bit-identical
-between runs, so expect small differences. The data file used was 1,184,094,867 bytes
+proves the pipeline runs. Trained weights are not in the repository, and training is limited by time, not by steps,
+so expect small differences. Since version 0.66 the positions are drawn more evenly than in the 0.38 run. The data file used was 1,184,094,867 bytes
 (sha256 starting `379bb89b39947b78`); Lichess replaces its file every month.
 
 ## Layout
 | Path | What it is |
 |---|---|
-| `mert_sonsuz.py` | model and training, one file |
+| `run.py` | everything in one command |
+| `mert_sonsuz.py` | model and training, one file; `mert_sonsuz_s.py` is its small size as a module |
+| `label_leela.py` | teacher labels for training (separate program, GPL-3.0-or-later) |
 | `tahta.py` | board encoding and move vocabulary |
 | `data.py`, `tools/` | training data (packing, castling fix, move labels), puzzles, regret, sampling |
 | `mac.py` | matches against 9M, Stockfish or another of our models |
@@ -92,16 +103,19 @@ Each idea got a pass/fail rule written before it was run.
 
 **Kept:** position-dependent attention templates, a much higher learning rate, a lower value-loss weight, the
 future-board and reply targets, sampling positions by game phase, and fixing a data bug that had silently
-removed every castling move from the targets.
+removed every castling move from the targets. Since then: labels from a stronger network, smaller batches and the softened
+extra target.
 
 **Dropped** (did not clear the bar): training on per-move values (several forms), per-move tokens, looping
 the middle layers for "longer thinking", extra puzzle data, hard-position resampling, wider or deeper
-variants at this time budget, and most optimizer tweaks.
+variants at this time budget, most optimizer tweaks, self-play style data, two kinds of blunder penalties, copying the teacher's
+inner view of the board, and a final polish with engine-scored moves.
 
 ## Credits
 Ideas and data this builds on: DeepMind's *Amortized Planning with Large-Scale Transformers* and the
 [`searchless_chess`](https://github.com/google-deepmind/searchless_chess) code and weights (Apache 2.0 /
-CC-BY 4.0), Geometric Attention Bias, Muon, HL-Gauss, and the [Lichess database](https://database.lichess.org/)
+CC-BY 4.0), Geometric Attention Bias, Muon, HL-Gauss, the softened policy target of KataGo, the
+[Leela Chess Zero](https://lczero.org/) network BT3 as the teacher of the long run, and the [Lichess database](https://database.lichess.org/)
 (CC0). The code was written with Claude. This project is not affiliated with Google, DeepMind or Anthropic.
 
 ## Licence

@@ -6,6 +6,9 @@ Maçta arama ve motor yok.
 Hedef: DeepMind'ın yayınladığı 9M modelini bu bütçeyle kafa kafaya yenmek. **Henüz başaramadık:** 800 maçta
 %7,8; fark kabaca 430 Elo.
 
+**Şu an koşuyor (31 Aralık):** aynı ağın 7,6 milyon parametrelisi; yine 9M'den küçük, yine hamle başına tek bakış, yine aynı laptop,
+tek gece. Nasıl yargılanacağı başlamadan önce yazıldı: [RULES.md](RULES.md).
+
 ## Ölçülenler (30 Aralık 2026, sürüm 0.38)
 
 | Sınav | Sonuç |
@@ -31,7 +34,9 @@ Rakip, DeepMind'ın yayınladığı ağırlıkların bizim PyTorch kopyamızdır
 ## Depo
 | Yol | İçinde ne var |
 |---|---|
+| `run.py` | hepsi tek komutta |
 | `mert_sonsuz.py` | model ve eğitim, tek dosya |
+| `label_leela.py` | eğitim için hoca etiketleri (ayrı program, GPL-3.0-or-later) |
 | `tahta.py` | tahtanın kodlanması ve hamle sözlüğü |
 | `data.py`, `tools/` | eğitim verisi, bulmacalar, ölçümler |
 | `mac.py` | maçlar |

@@ -59,4 +59,24 @@ The signal passed the 75% rule. The full 28-minute duel has not been run yet, so
 | 0.55 each candidate move reads who attacks its destination square × 0.49d | 50.0% | 392 | 417 | 391 | dead |
 | 0.56 a quarter of each batch from positions of our own model's games against Stockfish, labelled by Leela × 0.49d | 49.8% | 368 | 458 | 374 | dead |
 
-The code of the experimental versions is not in this repository yet. The Leela network (BT3) is used only to label training positions; its licence is not confirmed, so neither its weights nor the reader code are here.
+| polish: fine-tuning on the model's own top moves scored by Stockfish (depth 8) × the same model fine-tuned without it | 50.4% | 293 | 623 | 284 | dead |
+
+## Night of 31 December: judged by a finer ruler (300-second arms)
+KL to the teacher's move distribution on 40,960 validation positions, weighted by game phase; *teacher regret* is the probability the
+teacher gives its own first move minus the one it gives the model's choice, in points. Lower is better for both. Two identical control
+runs differ by 0.0045 in KL, so a change needed 0.009.
+
+| Experiment | KL | Teacher regret | Verdict |
+|---|---|---|---|
+| control, batch 1,024 | 0.4021 | 10.83 | reference |
+| batch 512 | 0.3905 | 10.56 | **kept** |
+| softened extra target, batch 1,024 | 0.3944 | 10.62 | not enough alone |
+| softened extra target, batch 512 | 0.3809 | 10.27 | **kept** |
+| teacher's internal board view as an extra target | 0.4082 | 10.98 | dead |
+| future-board and reply lessons switched off | 0.4294 | 11.64 | they stay |
+
+The same ruler on older networks (teacher regret): 28 minutes at learning rate 3e-3 / 6e-3 / 1.2e-2: 9.37 / 9.56 / 9.72; 28 minutes with
+2.98M / 4.86M parameters: 9.12 / 9.22.
+
+`mert_sonsuz.py` holds the recipe that survived. The dead versions are described here and in RULES.md but their code is not kept. The Leela
+network (BT3) only labels training positions; its page states no terms of use, so the file is not here.
