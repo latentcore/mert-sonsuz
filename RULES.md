@@ -1,0 +1,58 @@
+# Verdict rules
+
+Each rule is committed before the run it judges; the commit time is the proof. Changes made after a run has
+started are listed at the bottom, never edited in place.
+
+## Every comparison
+- Purity: [PURITY.md](PURITY.md). Mert∞ uses one forward pass per move.
+- Matches: `mac.py`, both colours from every opening.
+- A **claim** needs at least 800 games on openings never used during development, with the lower 95% bound of our
+  score above 50%. Anything else is reported as a measurement.
+
+## Test A: DeepMind's 10,000 puzzles (30 December 2026)
+Model: our best so far (0.38, 28-minute run). Counting: DeepMind's rule (every solver move of the line; any mate
+counts), as in `tools/puzzles.py`.
+
+Reference points from DeepMind's ablation (9M-size model, 1M training games): behaviour cloning 65.7%, state
+value 77.5%, action value 83.3%. Their published 9M, trained on ten times more games, scores 86.2% (the weights
+our matches use) and 86.4% (EMA weights) in our port.
+
+| Our score | Reading |
+|---|---|
+| 83.3% or more | above all three ablation targets |
+| 77.5% to 83.3% | above state value and behaviour cloning |
+| 65.7% to 77.5% | above behaviour cloning only |
+| below 65.7% | above none |
+
+Limits: their ablation used a different data unit and amount (1M games against our ~12M labelled positions), and
+puzzle accuracy is not match strength.
+
+## Test B: same-budget duel (30 December 2026)
+Question: on the same laptop, with the same training time and the same public data, does Mert∞ beat DeepMind's
+published searchless **methods**?
+
+Rival arms, each trained for 300 s on the positions Mert∞ trains on, with the same castling fix:
+
+| Arm | Network | Target | Optimizer |
+|---|---|---|---|
+| R1 | DeepMind 9M shape (d 256, 8 layers, 8 heads, SwiGLU, FEN characters) | state value | Adam 1e-4 (their setting), batch 1024 |
+| R2 | as R1 | state value | Adam 6e-4 |
+| R3 | same family, at most 3M parameters | state value | Muon + AdamW (ours) |
+| R4 | same family, at most 3M parameters | behaviour cloning | Muon + AdamW (ours) |
+
+Chosen in the rival's favour: HL-Gauss value targets (the paper's best), our learning-rate schedule, weight
+averaging and mirror augmentation, and exact results for terminal child positions (their engine has none).
+The arms play each other (400 games per pair, opening seed 9); the highest total score is **the rival**.
+
+Playing: the rival follows DeepMind's engine for its target. State value: every legal move is evaluated, the
+child's value is flipped, with the published repetition setting. Behaviour cloning: the most likely legal move.
+
+- **Signal:** Mert∞ (300 s) against the rival, 1,200 games, seed 9. 75% or more: go to the duel. 60% to 75%:
+  report only. Below 60%: no claim.
+- **Duel:** the rival arm retrained for 28 minutes against Mert∞'s 28-minute model, 800 games, opening seed 10
+  (generated for this duel, never used before). Claim only if the lower 95% bound is above 50%.
+
+What this would **not** be: beating DeepMind's 9M. That model was trained on thousands of times more data.
+
+## Changes after a run started
+None.
