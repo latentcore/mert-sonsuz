@@ -330,3 +330,6 @@ the labels themselves are written on the GPU between the end of the second run's
 Change, written at 17:51 (TR) on 31 December, before any of these results: the tests run in the order T0, T1, T2, T3, and a test that would end after 01:25
 is not started; its lesson does not enter and the others are judged as written. This replaces the 01:15 sentence above (the threat labels may finish late).
 T0 is required: without it no lesson enters.
+
+Change, written at 23:30 (TR) on 31 December, before any threat label or lesson test is complete: the card is no longer left free between 23:45 and 00:30. The rest of
+the threat labels and the four tests run in that gap instead of after 00:30. Order, recipes, thresholds, the 01:25 limit and everything after the tests are unchanged.
