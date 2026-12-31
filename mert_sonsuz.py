@@ -133,8 +133,9 @@ class Katman(nn.Module):
         z = self.gn2(F.gelu(self.g2(self.g1(n).flatten(1))))
         z = self.gn3(F.gelu(self.g3(z)).view(B, H, GS))
         gab = (z.to(v.dtype) @ sablon.to(v.dtype)).view(B, H, 64, 64)             # position-specific bias
-        q = F.rms_norm(q, (hd,)).to(v.dtype)
-        k = F.rms_norm(k, (hd,)).to(v.dtype)
+        # the constant is written out: PyTorch's default is 2^-7 in bfloat16 (training) but 1.2e-7 in float32 (games)
+        q = F.rms_norm(q, (hd,), eps=2.0 ** -7).to(v.dtype)
+        k = F.rms_norm(k, (hd,), eps=2.0 ** -7).to(v.dtype)
         duragan = self.goreli[:, gidx].to(v.dtype)                                # (h, 64, 64), position-free
         maske = duragan[None] + gab + self.isin.to(v.dtype)[None, :, None, None] * golge   # golge = -tau (ray blocking)
         y = F.scaled_dot_product_attention(q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2), attn_mask=maske)

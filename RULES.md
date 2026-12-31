@@ -229,3 +229,19 @@ mostly with 13 to 25 pieces on the board.
 5. **Matches and thresholds.** 9M over 800 games (seeds 7 and 8), the first long run's model over 1,200 games (seed 9), Stockfish 2000 over 200
    games. New best: above 26.7% against 9M and at least 50% against the first long run's model. Record: above 50% against 9M, then 800 more games
    on seed 11 with the 95% lower bound above 50%. Training time is stated as the sum of both runs.
+
+### Correction: the network was played with a different constant than it was trained with (committed before the rematch)
+Written at 13:18 (TR) on 31 December. Training runs the network in bfloat16, where PyTorch's `rms_norm` uses 2^-7 as its default epsilon. The match
+code ran the same weights in float32, where the default is 1.2e-7. The queries and keys of the long-run network are small, so the constant matters:
+on 40,960 held-out positions the network as played chose a different move in 16.8% of them, its teacher regret was 5.66 instead of 4.53, and
+over 10,000 positions it lost 1.92 points per move instead of 1.73. The older, shorter-trained networks are barely affected (the 28-minute model
+loses 2.57 against 2.55), so the earlier decisions stand. The constant is now written in the model code; in bfloat16 the output is bit for bit the one
+used in training.
+
+The first long run's games against 9M are played again with the corrected code, same weights and openings: 800 games, seeds 7 and 8. Both results
+are reported, and the corrected one is this model's number whichever is higher. Its games against 0.38 and Stockfish follow with tonight's matches.
+Thresholds are unchanged; for the second long run "new best" now means above the corrected score against 9M, and at least 50% against the
+corrected first-run model.
+
+**Measurements done before this note:** the corrected teacher passed (its first move loses 0.79 points instead of 1.01 on the second half, mean KL
+0.030, lambda 6, epsilon 0.1). The phase tilt did not: KL with 13 to 25 pieces is 6.9% above the mean, not 10%.
