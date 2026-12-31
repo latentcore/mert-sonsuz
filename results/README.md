@@ -80,3 +80,14 @@ The same ruler on older networks (teacher regret): 28 minutes at learning rate 3
 
 `mert_sonsuz.py` holds the recipe that survived. The dead versions are described here and in RULES.md but their code is not kept. The Leela
 network (BT3) only labels training positions; its page states no terms of use, so the file is not here.
+
+## Long run of 31 December (version 0.66, `long_run/`)
+| File | Opponent | Games | W | D | L | Score |
+|---|---|---|---|---|---|---|
+| `9m_openings7.json` | DeepMind 9M (published weights) | 400 | 32 | 155 | 213 | 27.4% |
+| `9m_openings8.json` | DeepMind 9M (published weights) | 400 | 29 | 150 | 221 | 26.0% |
+| `mert038_openings9.json` | Mert∞ 0.38 (28 minutes) | 1,200 | 665 | 454 | 81 | 74.3% |
+| `stockfish2000_openings7.json` | Stockfish `UCI_Elo 2000` | 200 | 168 | 28 | 4 | 91.0% |
+
+Memorisation check: on 40,960 training positions the network picks the teacher's move 74.5% of the time (KL 0.150), on 40,960 positions it
+never saw 72.1% (KL 0.171).

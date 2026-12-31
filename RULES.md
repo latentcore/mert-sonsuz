@@ -200,3 +200,7 @@ appears floor or ceiling of its sampling weight, because the GPU sampler used in
 polish stage, so training runs until 11:15 instead of 10:00.
 Matches and thresholds are the ones written above. If the 800 games against 9M score above 50%, the 800 confirmation games
 on seed 11 are played automatically.
+
+**Result (31 December, 11:37):** the run finished without interruption: 108,894,720 positions in 35,444 seconds. Against DeepMind's 9M it scored **26.7%** over 800
+games (61 wins, 305 draws, 434 losses; 95% interval 24.5 to 28.9), and 74.3% over 1,200 games against 0.38. By the rules above it is the new best and
+not a record; the confirmation games on seed 11 were not played.

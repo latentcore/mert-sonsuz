@@ -3,13 +3,21 @@
 **Hamlesini tek bakışta seçen, 3 milyon parametreli, tek laptop ekran kartında 28 dakikada eğitilen satranç ağı.**
 Maçta arama ve motor yok.
 
-Hedef: DeepMind'ın yayınladığı 9M modelini bu bütçeyle kafa kafaya yenmek. **Henüz başaramadık:** 800 maçta
-%7,8; fark kabaca 430 Elo.
+Hedef: DeepMind'ın yayınladığı 9M modelini bu bütçeyle kafa kafaya yenmek. **Henüz başaramadık.** 28 dakikalık
+bütçeyle 800 maçta %7,8. Aynı laptopta on saat eğitilen, yine 9M'den küçük ve yine tek bakışlı büyük sürüm **%26,7** (fark kabaca 176 Elo).
 
-**Şu an koşuyor (31 Aralık):** aynı ağın 7,6 milyon parametrelisi; yine 9M'den küçük, yine hamle başına tek bakış, yine aynı laptop,
-tek gece. Nasıl yargılanacağı başlamadan önce yazıldı: [RULES.md](RULES.md).
+## Uzun koşu (31 Aralık 2026, sürüm 0.66)
 
-## Ölçülenler (30 Aralık 2026, sürüm 0.38)
+| Sınav | Sonuç |
+|---|---|
+| DeepMind 9M, kendi ayarlarıyla, 800 maç | **%26,7 ± 2,2** (61 G, 305 B, 434 M) |
+| Aşağıdaki 28 dakikalık modelimiz, 1.200 maç | %74,3 |
+| Stockfish `UCI_Elo 2000`, 200 maç | %91,0 (o cetvelde ≈2402) |
+
+7.624.381 parametre, 9 saat 50 dakikada 108,9 milyon konum. Hamle hedefleri bir Leela ağından; etiketler aynı kartta ≈100 dakika daha sürdü.
+Kurallar koşudan önce yazıldı ([RULES.md](RULES.md)); onlara göre yeni en iyi, **rekor değil**.
+
+## 28 dakikalık bütçe (30 Aralık 2026, sürüm 0.38)
 
 | Sınav | Sonuç |
 |---|---|
