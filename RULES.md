@@ -247,3 +247,19 @@ corrected first-run model.
 
 **Measurements done before this note:** the corrected teacher passed (its first move loses 0.79 points instead of 1.01 on the second half, mean KL
 0.030, lambda 6, epsilon 0.1). The phase tilt did not: KL with 13 to 25 pieces is 6.9% above the mean, not 10%.
+
+### Final recipe of the second long run (committed before it starts)
+Written at 14:03 (TR) on 31 December by the decision script, from the rules above. The two baselines differ by 0.0000 in KL, so a change needed 0.0010.
+
+| 300-second experiment, from the first long run's weights | KL to teacher | teacher regret | decision |
+|---|---|---|---|
+| baseline, seed 1 | 0.2452 | 5.76 | reference |
+| baseline, seed 2 | 0.2452 | 5.75 | reference |
+| training-only lessons off | 0.2554 | 6.07 | dropped |
+| positions drawn by the square root of their KL | 0.2444 | 5.76 | dropped |
+
+**The run:** starts from the first long run's weights (7,624,381 parameters), pool of 16,105,859 positions (5 million of them never seen), labels from the corrected
+teacher, batch 512, learning rate 2e-3 with cosine decay (a judgement, not measured), value weight 0.2, auxiliary weights 0.4 / 0.2, softened-target weight 8, phase
+sampling, until 22:45 (TR). It resumes from its last full state if interrupted; interruptions are reported.
+After training, weight averages of the two runs' models (0, 15, 30 and 50% of the first) are compared on the 10,000 validation positions scored by Stockfish, and the best one plays;
+no match result is used for that choice. Matches and thresholds are the ones written above.
