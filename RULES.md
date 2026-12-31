@@ -293,3 +293,28 @@ record there needs the same thresholds as above.
 
 If the second run's matches do not finish, only the 30-minute class is played. An interrupted run resumes from its last full state and the interruption is
 reported. The lab freezes its jobs while a game is open on the machine; frozen time is lost from that run's budget.
+
+### Three training lessons for the night, tested before they enter (committed before the second run's result)
+Written at 17:47 (TR) on 31 December, while the second long run is still training and before any of its results. All three act only during training: at play
+time the network still makes one forward pass, its play path is unchanged, and the purity tests pass for both new versions.
+1. **Threat lesson.** An extra training head predicts what the opponent would play if it were the opponent's turn in the same position (the null-move position;
+   positions where the side to move is in check are skipped, about 8%). Labels: the top 8 moves, with probabilities, of our own best network on that position
+   (the model that plays the second run's matches; the first long run's model if the second run stops), written once for the whole pool. Head: low-rank
+   from x to (rank 48 on the large network, 18 on the small one); weight 0.5. To stay within 3M parameters the small network drops its unused 0.58 head:
+   2,999,781 parameters including training-only heads, 2,949,794 at play time (unchanged). Large network: 7,655,197 including training-only heads.
+2. **NorMuon** (arXiv 2510.05491): each output row of the orthogonalised update is divided by its running second moment (0.95); same step size as Muon.
+3. **Top-move lesson.** Games are played with the highest-scoring move, while the main loss teaches the whole distribution. On rows with a teacher, with *b* the
+   teacher's best move and *c* the student's strongest other move: loss = (q_b - q_c) * max(0, min(ln(q_b / q_c), 1) - (z_b - z_c)); weight 1.0.
+
+**Test**, after the card is free at 00:30 and the threat labels are complete: the small network from scratch, 300 seconds each, with the 30-minute class recipe
+above: T0 control, T1 threat, T2 NorMuon, T3 top-move. Judged on the KL scale (cetvel.py). T1 and T2 enter if their KL is at least 0.009 better than T0's and
+hocap (the teacher's probability of its best move minus its probability of the chosen move) is not worse. T3 enters if its hocap is at least 0.25 better
+(about twice the run-to-run spread seen before) and its KL at most 0.009 worse; it aims at the order of the top moves, not at the distribution. All lessons that
+pass enter together without a further test. If none passes, the earlier recipe runs unchanged (the 0.68 and 0.67 code). If the tests fail or run past 01:15,
+the chain continues with the earlier recipe.
+
+Lessons that pass enter the 30-minute class and, if it runs, the third stage or the 2-hour class. In the third stage, which starts from a trained network, their
+weights rise linearly from zero over the first 10% of the stage; the new head starts from scratch; everything else stays as written above. The threat labels'
+time is stated together with the teacher labels (not inside the 30 minutes). Their legal moves were prepared on the CPU while the second run trained (349 s);
+the labels themselves are written on the GPU between the end of the second run's matches and 23:44, and finished after 00:30. Lab code: mert_sonsuz_0_69.py
+(small) and mert_sonsuz_0_70.py (large), tehdit_hazir.py, tehdit_yaz.py; moved into this repository if a reported result uses them.
