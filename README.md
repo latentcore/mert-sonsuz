@@ -54,9 +54,13 @@ The Stockfish ladder numbers are not FIDE Elo and are not comparable with the El
 |---|---|---|---|
 | Parameters | 2,979,516 | 7,624,381 | 8,954,240 |
 | Forward passes per move | 1 | 1 | one per legal move |
+| Multiply-adds per move, measured (`tools/compute.py`) | 167 M | 468 M | 18.7 G |
 | Training | 28 minutes, RTX 4060 Laptop (8 GB), about 12M positions | 9 h 50 min on the same card, 108.9M positions | batches of 4,096 on TPUs; the published checkpoint is from step 6.4M |
 | Move targets | the engine lines stored in the Lichess data | the move distribution of a Leela network | the engine's value of every move |
 | Input | 64 squares, castling, en passant | the same | FEN characters and the candidate move |
+
+Per move the 9M model runs once for every legal move (688 M each, 27.2 moves on average where it was to move in our 800 games), so it does
+**40 times** the arithmetic of the overnight network and **112 times** that of the 30-minute one.
 
 **Note on the opponent.** `rakip9m.py` is our PyTorch port of DeepMind's published weights. On their puzzle set it
 scores 86.20% with the weights used in our matches (86.38% with their averaged weights); their paper reports
@@ -114,6 +118,7 @@ so expect small differences. Since version 0.66 the positions are drawn more eve
 | `mac.py` | matches against 9M, Stockfish or another of our models |
 | `rakip9m.py` | DeepMind's published 9M in PyTorch |
 | `rakip_dm.py` | DeepMind's published methods, trained on our budget ([rules](RULES.md), test B) |
+| `tools/compute.py` | multiply-adds per move, this network against the 9M |
 | `saflik.py`, [`PURITY.md`](PURITY.md) | the purity rules and their automatic check |
 | [`RULES.md`](RULES.md) | how each result is judged, written before the run |
 | `openings/`, `results/` | the openings and match records behind the numbers |

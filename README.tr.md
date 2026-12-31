@@ -9,6 +9,9 @@ Hedef: DeepMind'ın yayınladığı 9M modelini, ondan küçük bir ağ ve çok 
 | 30 dakika | 2.979.516 parametre | 28 dakika | %7,8 |
 | Bir gece | 7.624.381 parametre (9M: 8.954.240) | 9 sa 50 dk, hamle hedefleri bir Leela ağından | **%27,8**, kabaca 166 Elo geride |
 
+Hamle başına hesap (ölçüldü, `tools/compute.py`): 9M her yasal hamle için ağı ayrı çalıştırır (hamle başına 18,7 milyar çarpma-toplama);
+bir gecelik model bunun **40'ta biriyle** (468 milyon), 30 dakikalık model **112'de biriyle** (167 milyon) oynar.
+
 Küçük ve tek bakışlı bir ağla 9M'yi geçmek tek başına ilk olmazdı (6M'lik CF-6M kendi turnuvasında 9M'nin ≈100 Elo üstünde,
 arXiv 2409.12272); bu projenin ölçtüğü şey bütçe: tek tüketici ekran kartı, 30 dakika ya da bir gece.
 
