@@ -1,10 +1,16 @@
 # Mert-sonsuz (Mert∞)
 
-**Hamlesini tek bakışta seçen, 3 milyon parametreli, tek laptop ekran kartında 28 dakikada eğitilen satranç ağı.**
-Maçta arama ve motor yok.
+**Hamlesini tek bakışta seçen, tek laptop ekran kartında sıfırdan eğitilen satranç ağı.** Maçta arama ve motor yok.
 
-Hedef: DeepMind'ın yayınladığı 9M modelini bu bütçeyle kafa kafaya yenmek. **Henüz başaramadık.** 28 dakikalık
-bütçeyle 800 maçta %7,8. Aynı laptopta on saat eğitilen, yine 9M'den küçük ve yine tek bakışlı büyük sürüm **%27,8** (fark kabaca 166 Elo).
+Hedef: DeepMind'ın yayınladığı 9M modelini, ondan küçük bir ağ ve çok daha az hesapla kafa kafaya yenmek. **Henüz başaramadık.**
+
+| Sınıf | Ağ | Tek RTX 4060 Laptop'ta eğitim | DeepMind 9M'ye, 800 maç |
+|---|---|---|---|
+| 30 dakika | 2.979.516 parametre | 28 dakika | %7,8 |
+| Bir gece | 7.624.381 parametre (9M: 8.954.240) | 9 sa 50 dk, hamle hedefleri bir Leela ağından | **%27,8**, kabaca 166 Elo geride |
+
+Küçük ve tek bakışlı bir ağla 9M'yi geçmek tek başına ilk olmazdı (6M'lik CF-6M kendi turnuvasında 9M'nin ≈100 Elo üstünde,
+arXiv 2409.12272); bu projenin ölçtüğü şey bütçe: tek tüketici ekran kartı, 30 dakika ya da bir gece.
 
 ## Uzun koşu (31 Aralık 2026, sürüm 0.66)
 
@@ -33,7 +39,7 @@ Maçlar, geliştirme sırasında da kullanılan açılışlarla oynandı: ölç�
 açılışlarla yapılır. Her sonucun nasıl yargılanacağı koşudan **önce** yazılır: [RULES.md](RULES.md).
 
 Rakip, DeepMind'ın yayınladığı ağırlıkların bizim PyTorch kopyamızdır. Kendi bulmaca setlerinde %86,20 alıyor
-(ortalama ağırlıklarla %86,38); makaleleri %88,9 diyor. Farkın nedenini bulamadık.
+(ortalama ağırlıklarla %86,38); makaleleri %88,9 diyor. Başka bir makale de yayınlanan 9M'yi aynı bulmacalarda %86,2 ölçüyor (arXiv 2605.19091); fark büyük ihtimalle kopyamızda değil, yayınlanan ağırlıkta.
 
 ## Nasıl çalışıyor
 - Her kare bir jeton; 8 dönüştürücü katmanı, genişlik 192, 6 kafa.
@@ -41,6 +47,7 @@ Rakip, DeepMind'ın yayınladığı ağırlıkların bizim PyTorch kopyamızdır
   taşın bir çizgiyi ne kadar kestiği) ve taşa göre geometri.
 - Nereden × nereye politika başlığı; değer ve kazanma-beraberlik-kayıp başlıkları.
 - Yalnız eğitimde: 4 ve 8 yarım hamle sonraki tahta ve rakibin cevabı.
+- Uzun koşu: genişlik 320, 10 kafa; hamle hedefi bir Leela ağının bütün hamle dağılımı; yumuşatılmış hedef için yalnız eğitimde ek baş.
 
 ## Depo
 | Yol | İçinde ne var |

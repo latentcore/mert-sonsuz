@@ -1,12 +1,19 @@
 # Mert-sonsuz (Mert∞)
 
-**A 3-million-parameter chess network that picks its move in a single forward pass, trained in 28 minutes on
-one laptop GPU.** No search, no engine at play time.
+**A chess network that picks its move in a single forward pass, trained from scratch on one laptop GPU.** No search, no engine at
+play time.
 
-The goal is to beat DeepMind's published 9M searchless chess model head to head under that budget.
-**We are not there yet.** Under the 28-minute budget the model scores 7.8% over 800 games. A larger version, still smaller than
-the 9M and still one pass per move, trained for ten hours on the same laptop and scores **27.8%**, roughly 166 Elo behind. This repository holds the model, the
-training code, the match harness and the records, so that every number can be checked.
+The goal is to beat DeepMind's published 9M searchless chess model head to head with a smaller network and far less compute.
+**We are not there yet.**
+
+| Class | Network | Training on one RTX 4060 Laptop | vs DeepMind 9M, 800 games |
+|---|---|---|---|
+| 30 minutes | 2,979,516 parameters | 28 minutes | 7.8% |
+| One night | 7,624,381 parameters (the 9M has 8,954,240) | 9 h 50 min, move targets from a Leela network | **27.8%**, about 166 Elo behind |
+
+This repository holds the model, the training code, the match harness and the records, so that every number can be checked.
+A smaller single-pass network beating the 9M would not be a first on its own ([prior work](#prior-work)); what is measured here is
+the budget.
 
 ## Long run (31 December 2026, version 0.66)
 
@@ -43,16 +50,19 @@ The Stockfish ladder numbers are not FIDE Elo and are not comparable with the El
 
 ## Side by side
 
-| | Mert∞ 0.38 | DeepMind 9M |
-|---|---|---|
-| Parameters | 2,979,516 | 8,954,240 |
-| Forward passes per move | 1 | one per legal move |
-| Training | 28 minutes, RTX 4060 Laptop (8 GB), about 12M positions | 10M steps of 4,096 examples on TPUs |
-| Input | 64 squares, castling, en passant | FEN characters and the candidate move |
+| | Mert∞ 0.38 | Mert∞ 0.66 | DeepMind 9M |
+|---|---|---|---|
+| Parameters | 2,979,516 | 7,624,381 | 8,954,240 |
+| Forward passes per move | 1 | 1 | one per legal move |
+| Training | 28 minutes, RTX 4060 Laptop (8 GB), about 12M positions | 9 h 50 min on the same card, 108.9M positions | batches of 4,096 on TPUs; the published checkpoint is from step 6.4M |
+| Move targets | the engine lines stored in the Lichess data | the move distribution of a Leela network | the engine's value of every move |
+| Input | 64 squares, castling, en passant | the same | FEN characters and the candidate move |
 
 **Note on the opponent.** `rakip9m.py` is our PyTorch port of DeepMind's published weights. On their puzzle set it
 scores 86.20% with the weights used in our matches (86.38% with their averaged weights); their paper reports
-88.9%, and we have not found the cause. Read "9M" here as "the published weights, as run by this port".
+88.9%. An independent paper measures the released 9M at 86.2% on the same puzzles (arXiv 2605.19091, Table 2), which suggests
+that the gap comes from the released weights rather than from our port. Read "9M" here as "the published weights, as run by
+this port".
 
 ## How the network works
 - One token per square; 8 transformer layers, width 192, 6 heads.
@@ -107,6 +117,7 @@ so expect small differences. Since version 0.66 the positions are drawn more eve
 | `saflik.py`, [`PURITY.md`](PURITY.md) | the purity rules and their automatic check |
 | [`RULES.md`](RULES.md) | how each result is judged, written before the run |
 | `openings/`, `results/` | the openings and match records behind the numbers |
+| `faz_hedef.json` | target piece-count mix for sampling, from 1,200 games between two earlier models of ours (`tools/faz_hedef.py`) |
 
 Identifiers are Turkish: `egit` train, `butce` time budget (s), `mac` match, `saflik` purity, `rakip`
 opponent, `acilis` opening, `tahta` board, `veri` data.
@@ -117,12 +128,29 @@ Each idea got a pass/fail rule written before it was run.
 **Kept:** position-dependent attention templates, a much higher learning rate, a lower value-loss weight, the
 future-board and reply targets, sampling positions by game phase, and fixing a data bug that had silently
 removed every castling move from the targets. Since then: labels from a stronger network, smaller batches and the softened
-extra target.
+extra target. The second long run adds that network's move distribution tilted toward the deep engine lines stored in the
+Lichess data (it passed its test, see [RULES.md](RULES.md)).
 
 **Dropped** (did not clear the bar): training on per-move values (several forms), per-move tokens, looping
 the middle layers for "longer thinking", extra puzzle data, hard-position resampling, wider or deeper
 variants at this time budget, most optimizer tweaks, self-play style data, two kinds of blunder penalties, copying the teacher's
-inner view of the board, and a final polish with engine-scored moves.
+inner view of the board, a final polish with engine-scored moves, a multiplicative piece-pair term and a destination-square
+reader in attention, and, before the second long run, switching the training-only lessons off late and sampling positions by
+how far the model is from its teacher.
+
+## Bugs we found in our own pipeline
+Each one had changed a number we had reported; the corrected number replaced it.
+- The data source writes castling as king takes rook (`e1h1`); our parser dropped those lines, so no model before 0.10 ever castled.
+- An early match script ended a game as soon as a repetition could be claimed, which turned many lost games into draws: an early
+  score of 20.2% against 9M fell to 1.5% under the correct rules. `mac.py` follows DeepMind's tournament rules instead.
+- Training runs in bfloat16 and the matches ran in float32, where PyTorch's default `rms_norm` constant is different. For the
+  long-run network this changed 16.8% of its moves; the constant is now written in the code (26.7% became 27.8%).
+- The en passant flag was set differently in training and in play; fixed, with no measurable effect.
+
+## Prior work
+A 6M-parameter single-pass network, CF-6M, is reported about 100 Elo above DeepMind's 9M in its own tournament (arXiv
+2409.12272, Table II); it was trained on a server GPU. Beating the 9M with a smaller network is therefore not new by itself.
+What this project measures is how far one consumer laptop GPU gets in 30 minutes, or in one night.
 
 ## Credits
 Ideas and data this builds on: DeepMind's *Amortized Planning with Large-Scale Transformers* and the

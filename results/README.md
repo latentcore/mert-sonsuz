@@ -1,6 +1,6 @@
 # Records
 
-Model: Mert-sonsuz 0.38 (`ckpt_birlesik2_uzun.pt`), 30 December 2026.
+The records behind the numbers in [README.md](../README.md): the 28-minute model 0.38 (`ckpt_birlesik2_uzun.pt`, 30 December 2026) and the long-run model 0.66 (31 December 2026).
 
 ## Matches
 Each file holds the settings, the W/D/L count, how games ended and the score of every game. Openings are in
@@ -58,7 +58,6 @@ The signal passed the 75% rule. The full 28-minute duel has not been run yet, so
 | 0.54 multiplicative piece-pair relation in attention × 0.49d | 47.8% | 353 | 440 | 407 | dead |
 | 0.55 each candidate move reads who attacks its destination square × 0.49d | 50.0% | 392 | 417 | 391 | dead |
 | 0.56 a quarter of each batch from positions of our own model's games against Stockfish, labelled by Leela × 0.49d | 49.8% | 368 | 458 | 374 | dead |
-
 | polish: fine-tuning on the model's own top moves scored by Stockfish (depth 8) × the same model fine-tuned without it | 50.4% | 293 | 623 | 284 | dead |
 
 ## Night of 31 December: judged by a finer ruler (300-second arms)
