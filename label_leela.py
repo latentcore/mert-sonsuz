@@ -3,6 +3,7 @@
 
   python label_leela.py --net BT3-768x15x24h-swa-2790000.pb.gz                 labels.npz, about 100 minutes on an RTX 4060 Laptop
   python label_leela.py --net <file> --check 64                                compare with an existing labels.npz (CPU, seconds)
+  python label_leela.py --net <file> --first 11 --parca 5 --out labels_new.npz  the parts the second run adds
 
 Get the network from https://lczero.org/play/networks/bestnets/ yourself. We found no licence statement for the network files, so the
 network is neither in this repository nor downloaded by it. It only labels training positions; it is never used during a game.
@@ -45,11 +46,12 @@ def hamleler():
 
 
 class Havuz:
-    def __init__(self, dev, parca):
+    def __init__(self, dev, parca, ilk=0):
         kok = os.path.join(VERI, "train")
-        L = [os.path.join(kok, x) for x in sorted(os.listdir(kok)) if x.startswith("shard_")][:parca]
-        kok = os.path.join(DUZ, "train")
-        L += [os.path.join(kok, x) for x in sorted(os.listdir(kok)) if x.startswith("ek_")]
+        L = [os.path.join(kok, x) for x in sorted(os.listdir(kok)) if x.startswith("shard_")][ilk:ilk + parca]
+        if ilk == 0:                                          # recovered castling positions belong to the first pool
+            kok = os.path.join(DUZ, "train")
+            L += [os.path.join(kok, x) for x in sorted(os.listdir(kok)) if x.startswith("ek_")]
         oku = lambda ad, tip: np.concatenate([np.load(os.path.join(s, ad + ".npy")).astype(tip) for s in L])
         self.P, self.M = (torch.from_numpy(oku(ad, np.int8)).to(dev) for ad in ("pieces", "meta"))
         self.leg = torch.from_numpy(oku("legal_ids", np.int16)).to(dev)
@@ -253,6 +255,7 @@ def main():
     ap.add_argument("--net", required=True, help="Leela network file (.pb.gz)")
     ap.add_argument("--out", default=os.path.join(BURA, "labels.npz"))
     ap.add_argument("--parca", type=int, default=11, help="1M-position shards, as in training")
+    ap.add_argument("--first", type=int, default=0, help="first shard (11 for the new part of the second run)")
     ap.add_argument("--check", type=int, default=0, help="compare this many positions with --out, on the CPU")
     a = ap.parse_args()
     if a.check:
@@ -273,7 +276,7 @@ def main():
     dev = torch.device("cuda")
     ag, T = Leela(a.net, dev, torch.float16), tablo().to(dev)
     ag.politika = torch.compile(ag.politika, dynamic=False)
-    veri = Havuz(dev, a.parca)
+    veri = Havuz(dev, a.parca, a.first)
     B, n, I, V, m = 256, veri.n - veri.n % 256, [], [], 0
     if os.path.isfile(a.out):
         with np.load(a.out) as z:

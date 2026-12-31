@@ -90,6 +90,9 @@ export LICHESS_EVAL=/path/to/lichess_db_eval.jsonl.zst   # database.lichess.org,
 # the long run, start to finish: data, teacher labels, training, 800 games against 9M (add --small to check the installation)
 python run.py --net BT3-768x15x24h-swa-2790000.pb.gz     # the teacher, from lczero.org/play/networks/bestnets
 
+# then the second run: 5 million new positions, the corrected teacher, about 11 more hours
+python run.py --net BT3-768x15x24h-swa-2790000.pb.gz --second
+
 # the 28-minute network behind the table above
 export MERT_SIZE=s
 python data.py
@@ -105,7 +108,8 @@ PowerShell uses `$env:STOCKFISH="..."` instead of `export`.
 **Reproducibility.** The full data set and the 28-minute recipe are what produced the table. `--small` only
 proves the pipeline runs. Trained weights are not in the repository, and training is limited by time, not by steps,
 so expect small differences. Since version 0.66 the positions are drawn more evenly than in the 0.38 run. The data file used was 1,184,094,867 bytes
-(sha256 starting `379bb89b39947b78`); Lichess replaces its file every month.
+(sha256 starting `379bb89b39947b78`); Lichess replaces its file every month. The second run's code (`--second`) was checked on the CPU against
+the code that produced the run (identical batches, teacher file and network output); it has not been run end to end on a GPU yet.
 
 ## Layout
 | Path | What it is |
@@ -114,7 +118,7 @@ so expect small differences. Since version 0.66 the positions are drawn more eve
 | `mert_sonsuz.py` | model and training, one file; `mert_sonsuz_s.py` is its small size as a module |
 | `label_leela.py` | teacher labels for training (separate program, GPL-3.0-or-later) |
 | `tahta.py` | board encoding and move vocabulary |
-| `data.py`, `tools/` | training data (packing, castling fix, move labels), puzzles, regret, sampling |
+| `data.py`, `tools/` | training data (packing, castling fix, move labels), puzzles, regret, sampling, the second run's corrected teacher and weight average |
 | `mac.py` | matches against 9M, Stockfish or another of our models |
 | `rakip9m.py` | DeepMind's published 9M in PyTorch |
 | `rakip_dm.py` | DeepMind's published methods, trained on our budget ([rules](RULES.md), test B) |

@@ -47,6 +47,7 @@ except ImportError:
 
 VERI = os.environ.get("VERI", os.path.join(BURA, "veri"))             # packed positions
 DUZ = os.environ.get("VERI_ROK", os.path.join(BURA, "veri_rok"))      # targets with the castling fix
+DUZ_YENI = os.environ.get("VERI_ROK16", os.path.join(BURA, "veri_rok16"))   # the same, for the parts added in the second run
 STOCKFISH = os.environ.get("STOCKFISH", "stockfish")
 CKPT = os.path.join(BURA, "mert.pt")
 
@@ -265,8 +266,19 @@ class Kayip(nn.Module):
 
 
 # ------------------------------------------------------------------ data (all on the GPU)
+def pak4(x):
+    """(n, 64) values 0..15 -> (n, 32) uint8, two squares per byte"""
+    x = x.to(torch.uint8)
+    return x[:, 0::2] | (x[:, 1::2] << 4)
+
+
+def ac4(y):
+    """(b, 32) uint8 -> (b, 64) long"""
+    return torch.stack((y & 15, y >> 4), -1).flatten(1).long()
+
+
 class Veri:
-    def __init__(self, ayrim, dev, en_cok=99):
+    def __init__(self, ayrim, dev, en_cok=99, yeni=()):
         kok = os.path.join(VERI, ayrim)
         parcalar = sorted(os.path.join(kok, x) for x in os.listdir(kok) if x.startswith("shard_"))[:en_cok]
         # castling fix: targets come from veri_rok; "ek_" shards (positions once dropped) come entirely from there
@@ -275,54 +287,62 @@ class Veri:
         eksik = [d for d in duz.values() if not os.path.isfile(os.path.join(d, "pv_ids.npy"))]
         assert not eksik, f"fixed targets missing: {eksik[:2]}"
         parcalar += sorted(os.path.join(DUZ, ayrim, x) for x in os.listdir(os.path.join(DUZ, ayrim)) if x.startswith("ek_"))
+        for k_ in yeni:                                      # second run: parts the first run never saw, after the "ek_" parts
+            assert k_ >= en_cok, "new parts must not repeat loaded ones"
+            s = os.path.join(kok, f"shard_{k_:05d}")
+            duz[s] = os.path.join(DUZ_YENI, ayrim, os.path.basename(s))
+            assert os.path.isfile(os.path.join(duz[s], "pv_ids.npy")), f"fixed targets missing: {duz[s]}"
+            parcalar.append(s)
         yol = lambda s, ad: os.path.join(duz[s] if s in duz and ad in hedefli else s, ad + ".npy")
         boy = lambda ad: sum(np.load(yol(s, ad), mmap_mode="r").shape[0] for s in parcalar)
         N, M = boy("value_level"), boy("legal_ids")
         self.n, self.dev = N, dev
         bos = lambda *s, t: torch.empty(*s, dtype=t, device=dev)
-        self.P, self.M = bos(N, 64, t=torch.int8), bos(N, 12, t=torch.int8)
+        self.P, self.M = bos(N, 32, t=torch.uint8), bos(N, 5, t=torch.int8)      # pieces 4 bits each; only meta columns 1-5 are used
         self.PV, self.W = bos(N, 4, t=torch.int16), bos(N, 4, t=torch.float16)
         self.val, self.wdl = bos(N, t=torch.int16), bos(N, t=torch.int8)
-        self.leg, self.off = bos(M, t=torch.int16), torch.zeros(N + 1, dtype=torch.int64, device=dev)
+        assert M < 2 ** 31
+        self.leg, self.off = bos(M, t=torch.int16), torch.zeros(N + 1, dtype=torch.int32, device=dev)
         self.G4 = self.G8 = self.C = None
         if ayrim == "train":
-            self.G4, self.G8, self.C = bos(N, 64, t=torch.int8), bos(N, 64, t=torch.int8), bos(N, t=torch.int16)
+            self.G4, self.G8, self.C = bos(N, 32, t=torch.uint8), bos(N, 32, t=torch.uint8), bos(N, t=torch.int16)      # -1..12 -> 0..13
         i, j = 0, 0
         for s in parcalar:
             yukle = lambda ad: np.load(yol(s, ad))
             p = yukle("pieces")
             n = len(p)
-            self.P[i:i + n] = torch.from_numpy(p)
-            self.M[i:i + n] = torch.from_numpy(yukle("meta"))
+            self.P[i:i + n] = pak4(torch.from_numpy(p).to(dev))
+            self.M[i:i + n] = torch.from_numpy(yukle("meta")[:, 1:6].astype(np.int8))
             self.PV[i:i + n] = torch.from_numpy(yukle("pv_ids").astype(np.int16))
             self.W[i:i + n] = torch.from_numpy(yukle("pv_w").astype(np.float16))
             self.val[i:i + n] = torch.from_numpy(yukle("value_level").astype(np.int16))
             self.wdl[i:i + n] = torch.from_numpy(yukle("wdl").astype(np.int8))
             if self.G4 is not None:
-                self.G4[i:i + n] = torch.from_numpy(yukle("g4"))
-                self.G8[i:i + n] = torch.from_numpy(yukle("g8"))
+                self.G4[i:i + n] = pak4(torch.from_numpy(yukle("g4")).to(dev) + 1)
+                self.G8[i:i + n] = pak4(torch.from_numpy(yukle("g8")).to(dev) + 1)
                 self.C[i:i + n] = torch.from_numpy(yukle("cevap"))
             leg = yukle("legal_ids")
             self.leg[j:j + len(leg)] = torch.from_numpy(leg)
-            self.off[i + 1:i + n + 1] = torch.from_numpy(yukle("legal_offsets").astype(np.int64)[1:]).to(dev) + j
+            self.off[i + 1:i + n + 1] = (torch.from_numpy(yukle("legal_offsets").astype(np.int64)[1:]).to(dev) + j).int()
             i, j = i + n, j + len(leg)
         self.sira = torch.arange(PAD, device=dev)
 
     def devam(self, idx, f, tablo):
         """Future-board and reply targets; f = rows that were mirrored."""
         ters = torch.arange(64, device=idx.device) ^ 7
-        g4, g8, c = self.G4[idx].long(), self.G8[idx].long(), self.C[idx].long()
+        g4, g8, c = ac4(self.G4[idx]) - 1, ac4(self.G8[idx]) - 1, self.C[idx].long()
         g4 = torch.where(f[:, None], g4[:, ters], g4)
         g8 = torch.where(f[:, None], g8[:, ters], g8)
         return g4, g8, torch.where(f & (c >= 0), tablo[c.clamp(min=0)], c)
 
     def parti(self, idx):
-        bas = self.off[idx]
-        uz = self.off[idx + 1] - bas
+        bas = self.off[idx].long()
+        uz = self.off[idx + 1].long() - bas
         maske = self.sira < uz[:, None]
         yer = (bas[:, None] + self.sira).clamp(max=len(self.leg) - 1)
         legal = self.leg[yer].long() * maske
-        return (self.P[idx].long(), self.M[idx].long(), legal, maske, self.PV[idx].long(), self.W[idx].float(),
+        m = F.pad(self.M[idx].long(), (1, 6))                # back to 12 columns; the unused ones are 0
+        return (ac4(self.P[idx]), m, legal, maske, self.PV[idx].long(), self.W[idx].float(),
                 self.val[idx].long(), self.wdl[idx].long())
 
 
@@ -409,7 +429,8 @@ def faz_agirligi(veri, yol):
         hedef = torch.tensor(json.load(f)["p"], device=veri.dev, dtype=torch.float64)
     tas = torch.empty(veri.n, dtype=torch.long, device=veri.dev)
     for i in range(0, veri.n, 500_000):
-        tas[i:i + 500_000] = (veri.P[i:i + 500_000] != 0).sum(1).clamp(max=32)    # 624 pool positions have 32+
+        q = veri.P[i:i + 500_000]
+        tas[i:i + 500_000] = (((q & 15) != 0).sum(1) + ((q >> 4) != 0).sum(1)).clamp(max=32)    # 624 pool positions have 32+
     havuz = torch.bincount(tas, minlength=33).double() / veri.n
     oran = (hedef / havuz.clamp(min=1e-12)).clamp(max=4.0)
     w = oran[tas]
@@ -467,10 +488,14 @@ def egit(a):
     dev = torch.device("cuda")
     torch.manual_seed(a.tohum)
     t = time.time()
-    veri = Veri("train", dev, a.parca)
+    assert not a.yeni or a.parca == 11, "--yeni adds parts 11-15 to the 11-part pool"
+    veri = Veri("train", dev, a.parca, yeni=range(11, 16) if a.yeni else ())
     val = Veri("val", dev)
     print(f"data on GPU: {veri.n:,} + {val.n:,} positions, {time.time() - t:.0f} s", flush=True)
     model = MertSonsuz().to(dev)
+    if a.yukle:                                             # second run: start from the first run's weights
+        model.load_state_dict(torch.load(a.yukle, map_location=dev, weights_only=True)["model"])
+        print(f"weights loaded: {os.path.basename(a.yukle)}", flush=True)
     ort = MertSonsuz().to(dev)                              # weight average (EMA)
     ort.load_state_dict(model.state_dict())
     ort.eval()
@@ -663,6 +688,8 @@ if __name__ == "__main__":
     ap.add_argument("--deger", type=float, default=DA, help="value loss weight")
     ap.add_argument("--ag", type=float, default=AG, help="future-board loss weight")
     ap.add_argument("--ac", type=float, default=AC, help="reply loss weight")
+    ap.add_argument("--yukle", default="", help="start from the weights of this checkpoint (second run)")
+    ap.add_argument("--yeni", action="store_true", help="add parts 11-15 (never seen by the first run) to the pool")
     ap.add_argument("--ckpt", default=CKPT)
     a = ap.parse_args()
     a.adim = 0
