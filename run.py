@@ -2,7 +2,7 @@
 """The whole experiment in one command. Finished steps are skipped and an interrupted step continues, so the same command can be repeated.
 
   python run.py --net <Leela network file>                 full run: data, teacher labels, training, 800 games against DeepMind's 9M
-  python run.py --net <Leela network file> --small         the same path in a few minutes, to check the installation (not a result)
+  python run.py --net <Leela network file> --small         the same path in about 15 minutes, to check the installation (not a result)
 
 Before the first run: STOCKFISH (engine binary) and LICHESS_EVAL (lichess_db_eval.jsonl.zst) in the environment, and the network
 file from https://lczero.org/play/networks/bestnets/ (BT3-768x15x24h-swa-2790000). See README.md.

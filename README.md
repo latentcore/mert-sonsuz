@@ -17,7 +17,7 @@ training code, the match harness and the records, so that every number can be ch
 | vs Stockfish `UCI_Elo 2000`, 100 ms, 200 games | 91.0%, about 2402 on that ladder | [results/long_run](results/long_run/) |
 | Mean winning-chance lost per move (5,000 positions) | 1.69 points (28-minute model 2.54, DeepMind 9M 1.29) | `tools/pismanlik.py` |
 
-7,624,381 parameters, 108.9M positions in 9 h 50 min on one RTX 4060 Laptop. Its move targets come from a Leela network, whose labels took about
+7,624,381 parameters, 108.9M positions in 9 h 50 min on one RTX 4060 Laptop. (The code here counts 7,614,109: a training-only head from a dropped experiment was removed.) Its move targets come from a Leela network, whose labels took about
 100 more minutes on the same card. The rules were committed before the run ([RULES.md](RULES.md)); by them this is a new best and **not a record**.
 
 [Türkçe özet](README.tr.md)
