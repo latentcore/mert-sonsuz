@@ -88,6 +88,11 @@ network (BT3) only labels training positions; its page states no terms of use, s
 | `9m_openings8.json` | DeepMind 9M (published weights) | 400 | 29 | 150 | 221 | 26.0% |
 | `mert038_openings9.json` | Mert∞ 0.38 (28 minutes) | 1,200 | 665 | 454 | 81 | 74.3% |
 | `stockfish2000_openings7.json` | Stockfish `UCI_Elo 2000` | 200 | 168 | 28 | 4 | 91.0% |
+| `9m_openings7_corrected.json` | DeepMind 9M, corrected constant | 400 | 51 | 126 | 223 | 28.5% |
+| `9m_openings8_corrected.json` | DeepMind 9M, corrected constant | 400 | 43 | 130 | 227 | 27.0% |
+
+The first four rows were played with the wrong `rms_norm` constant (see RULES.md). With the constant used in training the same weights score
+**27.8% ± 2.4** against 9M over the same 800 openings (94 W, 256 D, 450 L); this is the model's number.
 
 Memorisation check: on 40,960 training positions the network picks the teacher's move 74.5% of the time (KL 0.150), on 40,960 positions it
 never saw 72.1% (KL 0.171).

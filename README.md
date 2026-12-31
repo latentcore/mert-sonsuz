@@ -5,17 +5,20 @@ one laptop GPU.** No search, no engine at play time.
 
 The goal is to beat DeepMind's published 9M searchless chess model head to head under that budget.
 **We are not there yet.** Under the 28-minute budget the model scores 7.8% over 800 games. A larger version, still smaller than
-the 9M and still one pass per move, trained for ten hours on the same laptop and scores **26.7%**, roughly 176 Elo behind. This repository holds the model, the
+the 9M and still one pass per move, trained for ten hours on the same laptop and scores **27.8%**, roughly 166 Elo behind. This repository holds the model, the
 training code, the match harness and the records, so that every number can be checked.
 
 ## Long run (31 December 2026, version 0.66)
 
 | Test | Result | Record |
 |---|---|---|
-| vs DeepMind 9M, its own settings, 800 games | **26.7% ± 2.2** (61 W, 305 D, 434 L) | [results/long_run](results/long_run/) |
+| vs DeepMind 9M, its own settings, 800 games | **27.8% ± 2.4** (94 W, 256 D, 450 L) | [results/long_run](results/long_run/) |
 | vs our 28-minute model below, 1,200 games | 74.3% (665 W, 454 D, 81 L) | [results/long_run](results/long_run/) |
 | vs Stockfish `UCI_Elo 2000`, 100 ms, 200 games | 91.0%, about 2402 on that ladder | [results/long_run](results/long_run/) |
 | Mean winning-chance lost per move (5,000 positions) | 1.69 points (28-minute model 2.54, DeepMind 9M 1.29) | `tools/pismanlik.py` |
+
+The 9M row is the corrected rematch: the match code had run the network with a different `rms_norm` constant than training, and the first
+reading with that constant was 26.7% ([RULES.md](RULES.md)). The next two rows still carry the old constant and are rerun tonight.
 
 7,624,381 parameters, 108.9M positions in 9 h 50 min on one RTX 4060 Laptop. (The code here counts 7,614,109: a training-only head from a dropped experiment was removed.) Its move targets come from a Leela network, whose labels took about
 100 more minutes on the same card. The rules were committed before the run ([RULES.md](RULES.md)); by them this is a new best and **not a record**.

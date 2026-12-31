@@ -4,15 +4,18 @@
 Maçta arama ve motor yok.
 
 Hedef: DeepMind'ın yayınladığı 9M modelini bu bütçeyle kafa kafaya yenmek. **Henüz başaramadık.** 28 dakikalık
-bütçeyle 800 maçta %7,8. Aynı laptopta on saat eğitilen, yine 9M'den küçük ve yine tek bakışlı büyük sürüm **%26,7** (fark kabaca 176 Elo).
+bütçeyle 800 maçta %7,8. Aynı laptopta on saat eğitilen, yine 9M'den küçük ve yine tek bakışlı büyük sürüm **%27,8** (fark kabaca 166 Elo).
 
 ## Uzun koşu (31 Aralık 2026, sürüm 0.66)
 
 | Sınav | Sonuç |
 |---|---|
-| DeepMind 9M, kendi ayarlarıyla, 800 maç | **%26,7 ± 2,2** (61 G, 305 B, 434 M) |
+| DeepMind 9M, kendi ayarlarıyla, 800 maç | **%27,8 ± 2,4** (94 G, 256 B, 450 M) |
 | Aşağıdaki 28 dakikalık modelimiz, 1.200 maç | %74,3 |
 | Stockfish `UCI_Elo 2000`, 200 maç | %91,0 (o cetvelde ≈2402) |
+
+9M satırı düzeltilmiş rövanştır: maç kodu ağı eğitimdekinden farklı bir sayıyla çalıştırıyordu, o hâliyle ilk ölçüm %26,7 idi.
+Sonraki iki satır hâlâ eski sayıyla ölçülmüştür; bu gece yeniden oynanır.
 
 7.624.381 parametre, 9 saat 50 dakikada 108,9 milyon konum. Hamle hedefleri bir Leela ağından; etiketler aynı kartta ≈100 dakika daha sürdü.
 Kurallar koşudan önce yazıldı ([RULES.md](RULES.md)); onlara göre yeni en iyi, **rekor değil**.

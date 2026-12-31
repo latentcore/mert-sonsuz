@@ -243,5 +243,7 @@ are reported, and the corrected one is this model's number whichever is higher. 
 Thresholds are unchanged; for the second long run "new best" now means above the corrected score against 9M, and at least 50% against the
 corrected first-run model.
 
+**Rematch result:** 27.8% over 800 games (94 wins, 256 draws, 450 losses; 95% interval 25.3 to 30.2), against 26.7% with the wrong constant.
+
 **Measurements done before this note:** the corrected teacher passed (its first move loses 0.79 points instead of 1.01 on the second half, mean KL
 0.030, lambda 6, epsilon 0.1). The phase tilt did not: KL with 13 to 25 pieces is 6.9% above the mean, not 10%.
