@@ -263,3 +263,33 @@ teacher, batch 512, learning rate 2e-3 with cosine decay (a judgement, not measu
 sampling, until 22:45 (TR). It resumes from its last full state if interrupted; interruptions are reported.
 After training, weight averages of the two runs' models (0, 15, 30 and 50% of the first) are compared on the 10,000 validation positions scored by Stockfish, and the best one plays;
 no match result is used for that choice. Matches and thresholds are the ones written above.
+
+### Night of 31 December to 1 January: the 30-minute class, and a third stage only if needed (committed before any of it)
+Written at 16:26 (TR) on 31 December, while the second long run is training (started 14:04) and before any of its results. Let *s* be its score against
+9M over 800 games (seeds 7 and 8), for the model chosen by the weight-average step.
+
+**30-minute class, played whatever s is.** It starts at 00:30 (TR) on 1 January, after the card has been left free from 23:45.
+- Network: the same family at width 192, 6 heads, 8 layers and feed-forward 320; 2,999,009 parameters including training-only heads, 2,949,794 used at play time.
+- From scratch, 1,680 seconds of training on the second long run's data and recipe: pool of 16,105,859 positions, corrected teacher, batch 512, learning rate 6e-3
+  with warm-up and cosine decay to 2%, value weight 0.2, auxiliary weights 0.4 / 0.2, softened-target weight 8, phase sampling, averaged weights, random seed 1.
+  6e-3 is the rate of the earlier 30-minute runs. Batch 512 and the softened target were tested at 300 seconds on the larger network only.
+- Not inside the 30 minutes, and stated with any claim: the teacher labels took about 145 minutes on the same laptop GPU.
+- Matches: 9M over 800 games (seeds 7 and 8), the previous 30-minute best (0.38) over 1,200 games (seed 9), Stockfish 2000 over 200 games.
+- New 30-minute best: above 7.81% against 9M and at least 50% against 0.38. 30-minute record: above 50% against 9M, then 800 more games on seed 11 with the
+  95% lower bound (mean game points minus 1.96 standard errors) above 50%.
+
+**Third stage, only if the one-night record does not hold** (s at or below 50%, or the seed-11 lower bound not above 50%). It starts after the 30-minute matches.
+- Continues from the model that played the second run's matches, with the same recipe, pool and labels; random seed 3; learning rate warming up to 1e-3 (half the
+  second stage's peak; a judgement, not measured) and decaying to 2%; ends at 06:15 (TR) on 1 January.
+- The best model at that moment is the second run's if it met the "new best" rule above, otherwise the first long run's (27.75%).
+- Matches: 9M over 800 games (seeds 7 and 8), the best model at that moment over 1,200 games (seed 9), Stockfish 2000 over 200 games.
+- New best: above that model's score against 9M and at least 50% against it. Record: above 50% against 9M, then 800 more games on seed 11 (seed 12 if seed 11 was
+  already used in a confirmation that failed) with the 95% lower bound above 50%.
+- Training time is stated as the sum of all three stages.
+
+**If the one-night record holds**, there is no third stage. After the 30-minute matches the same small network is trained for 2 hours (7,200 seconds, same recipe)
+and played over 800 games against 9M, 200 against Stockfish 2000 and 1,200 (seed 9) against the 30-minute model. It is the first entry of the 2-hour class; a
+record there needs the same thresholds as above.
+
+If the second run's matches do not finish, only the 30-minute class is played. An interrupted run resumes from its last full state and the interruption is
+reported. The lab freezes its jobs while a game is open on the machine; frozen time is lost from that run's budget.
