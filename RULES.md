@@ -318,3 +318,7 @@ weights rise linearly from zero over the first 10% of the stage; the new head st
 time is stated together with the teacher labels (not inside the 30 minutes). Their legal moves were prepared on the CPU while the second run trained (349 s);
 the labels themselves are written on the GPU between the end of the second run's matches and 23:44, and finished after 00:30. Lab code: mert_sonsuz_0_69.py
 (small) and mert_sonsuz_0_70.py (large), tehdit_hazir.py, tehdit_yaz.py; moved into this repository if a reported result uses them.
+
+Change, written at 17:51 (TR) on 31 December, before any of these results: the tests run in the order T0, T1, T2, T3, and a test that would end after 01:25
+is not started; its lesson does not enter and the others are judged as written. This replaces the 01:15 sentence above (the threat labels may finish late).
+T0 is required: without it no lesson enters.
