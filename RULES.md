@@ -204,3 +204,28 @@ on seed 11 are played automatically.
 **Result (31 December, 11:37):** the run finished without interruption: 108,894,720 positions in 35,444 seconds. Against DeepMind's 9M it scored **26.7%** over 800
 games (61 wins, 305 draws, 434 losses; 95% interval 24.5 to 28.9), and 74.3% over 1,200 games against 0.38. By the rules above it is the new best and
 not a record; the confirmation games on seed 11 were not played.
+
+### Second long run: measurements first (committed before any of them)
+Written at 12:57 (TR) on 31 December. The first long run's student loses 1.69 points per move; its teacher, Leela, loses about 1.03 (2,048
+positions). A student cannot be expected to pass its teacher, so the two levers left are a better teacher and more training.
+The games against 9M (800, analysed at depth 10) are lost in the middlegame: the lasting drop comes around move 29 (quartiles 21 to 37),
+mostly with 13 to 25 pieces on the board.
+
+1. **Corrected teacher.** Lichess stores up to four deep Stockfish lines (depth 12 or more) for every training position. The teacher's
+   move distribution is tilted by them: pi'(a) is proportional to pi(a) * exp(lambda * (q(a) - q_best)) for the listed moves; if at least two
+   lines are stored, every other move gets at most the factor of the worst listed one; a share epsilon can be moved to the best listed move.
+   Grid: lambda 0, 3, 6 and epsilon 0, 0.1. Chosen on the first half of the 10,000 validation positions scored at depth 10, reported on the
+   second half. Used only if, there, its first move loses at least 0.10 points less than pure Leela's and the mean KL(pi' || pi) is at most 0.05.
+2. **Phase tilt.** If the first long run's KL from the teacher with 13 to 25 pieces is at least 10% above its phase-weighted mean, those
+   positions are drawn 1.3 times as often.
+3. **Late-stage experiments**, 300 seconds each, all continuing from the first long run's weights (learning rate 1e-3, cosine decay) on the same
+   positions, judged by the same ruler as last night (KL from the teacher on 40,960 held-out positions, and teacher regret). Two baselines with
+   different random seeds set the noise. A change enters the long run if its KL beats the better baseline by more than twice the difference
+   between the baselines, and by at least 0.0010, and its teacher regret is not worse than that baseline's.
+   a. the training-only lessons (future board, reply, softened target) switched off at this stage;
+   b. positions drawn in proportion to the square root of their KL (factor between 0.3 and 3), measured with the starting weights.
+4. **The run.** From the first long run's weights, size unchanged (7,624,381 parameters), 5 million positions the model has never seen added to the
+   pool, with the changes that passed, until about 22:30 (TR).
+5. **Matches and thresholds.** 9M over 800 games (seeds 7 and 8), the first long run's model over 1,200 games (seed 9), Stockfish 2000 over 200
+   games. New best: above 26.7% against 9M and at least 50% against the first long run's model. Record: above 50% against 9M, then 800 more games
+   on seed 11 with the 95% lower bound above 50%. Training time is stated as the sum of both runs.
