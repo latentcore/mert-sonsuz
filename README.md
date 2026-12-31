@@ -9,23 +9,36 @@ The goal is to beat DeepMind's published 9M searchless chess model head to head 
 | Class | Network | Training on one RTX 4060 Laptop | vs DeepMind 9M, 800 games |
 |---|---|---|---|
 | 30 minutes | 2,979,516 parameters | 28 minutes | 7.8% |
-| One night | 7,624,381 parameters (the 9M has 8,954,240) | 9 h 50 min, move targets from a Leela network | **27.8%**, about 166 Elo behind |
+| One night | 7,624,381 parameters (the 9M has 8,954,240) | 9 h 50 min, move targets from a Leela network | 27.8%, about 166 Elo behind |
+| Two runs | the same network, trained further | 18 h 30 min in total | **33.7%**, about 118 Elo behind |
 
 This repository holds the model, the training code, the match harness and the records, so that every number can be checked.
 A smaller single-pass network beating the 9M would not be a first on its own ([prior work](#prior-work)); what is measured here is
 the budget.
+
+## Second run (31 December 2026, version 0.67): the best model so far
+
+| Test | Result | Record |
+|---|---|---|
+| vs DeepMind 9M, its own settings, 800 games | **33.7% ± 2.4** (110 W, 319 D, 371 L) | [results/second_run](results/second_run/) |
+| vs the first long run below, 1,200 games | 52.5% (353 W, 553 D, 294 L) | [results/second_run](results/second_run/) |
+| vs Stockfish `UCI_Elo 2000`, 100 ms, 200 games | 94.2% (179 W, 19 D, 2 L), near the top of that ladder | [results/second_run](results/second_run/) |
+
+It continues from the first run's weights for 8 h 39 min more (95.3M positions, 5 million of them new to it) with a teacher corrected by the engine lines in
+the Lichess data. By the rules written before the run ([RULES.md](RULES.md)) this is a new best and **not a record**: a record needs more than 50%, and then
+800 more games on unseen openings.
 
 ## Long run (31 December 2026, version 0.66)
 
 | Test | Result | Record |
 |---|---|---|
 | vs DeepMind 9M, its own settings, 800 games | **27.8% ± 2.4** (94 W, 256 D, 450 L) | [results/long_run](results/long_run/) |
-| vs our 28-minute model below, 1,200 games | 74.3% (665 W, 454 D, 81 L) | [results/long_run](results/long_run/) |
-| vs Stockfish `UCI_Elo 2000`, 100 ms, 200 games | 91.0%, about 2402 on that ladder | [results/long_run](results/long_run/) |
+| vs our 28-minute model below, 1,200 games | 79.4% (780 W, 345 D, 75 L) | [results/long_run](results/long_run/) |
+| vs Stockfish `UCI_Elo 2000`, 100 ms, 200 games | 93.8% (180 W, 15 D, 5 L) | [results/long_run](results/long_run/) |
 | Mean winning-chance lost per move (5,000 positions) | 1.69 points (28-minute model 2.54, DeepMind 9M 1.29) | `tools/pismanlik.py` |
 
-The 9M row is the corrected rematch: the match code had run the network with a different `rms_norm` constant than training, and the first
-reading with that constant was 26.7% ([RULES.md](RULES.md)). The next two rows still carry the old constant and are rerun tonight.
+The match rows are corrected rematches: the match code had run the network with a different `rms_norm` constant than training. The first
+readings with that constant were 26.7%, 74.3% and 91.0% ([RULES.md](RULES.md)).
 
 7,624,381 parameters, 108.9M positions in 9 h 50 min on one RTX 4060 Laptop. (The code here counts 7,614,109: a training-only head from a dropped experiment was removed.) Its move targets come from a Leela network, whose labels took about
 100 more minutes on the same card. The rules were committed before the run ([RULES.md](RULES.md)); by them this is a new best and **not a record**.

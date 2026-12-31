@@ -14,6 +14,16 @@ Each file holds the settings, the W/D/L count, how games ended and the score of 
 | `stockfish2000_openings7.json` | Stockfish `UCI_Elo 2000`, 100 ms | 200 | 128 | 50 | 22 | 76.5% |
 | `previous_best_openings9.json` | our previous best model | 600 | 183 | 296 | 121 | 55.2% |
 
+### Second run, version 0.67 (`second_run/`)
+| File | Opponent | Games | W | D | L | Score |
+|---|---|---|---|---|---|---|
+| `9m_openings7.json` | DeepMind 9M (published weights) | 400 | 55 | 166 | 179 | 34.5% |
+| `9m_openings8.json` | DeepMind 9M (published weights) | 400 | 55 | 153 | 192 | 32.9% |
+| `first_run_openings9.json` | the first long run (0.66) | 1,200 | 353 | 553 | 294 | 52.5% |
+| `stockfish2000_openings7.json` | Stockfish `UCI_Elo 2000`, 100 ms | 200 | 179 | 19 | 2 | 94.2% |
+
+In `long_run/`, files ending in `_corrected` are the rematches of 0.66 with the constant it was trained with.
+
 ## DeepMind's 10,000 puzzles (`tools/puzzles.py`)
 Their counting rule: every solver move of the line must match; any mate counts. The set is DeepMind's
 `puzzles.csv`; the files break the score down by puzzle rating.

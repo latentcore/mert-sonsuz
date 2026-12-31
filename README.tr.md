@@ -7,7 +7,8 @@ Hedef: DeepMind'ın yayınladığı 9M modelini, ondan küçük bir ağ ve çok 
 | Sınıf | Ağ | Tek RTX 4060 Laptop'ta eğitim | DeepMind 9M'ye, 800 maç |
 |---|---|---|---|
 | 30 dakika | 2.979.516 parametre | 28 dakika | %7,8 |
-| Bir gece | 7.624.381 parametre (9M: 8.954.240) | 9 sa 50 dk, hamle hedefleri bir Leela ağından | **%27,8**, kabaca 166 Elo geride |
+| Bir gece | 7.624.381 parametre (9M: 8.954.240) | 9 sa 50 dk, hamle hedefleri bir Leela ağından | %27,8, kabaca 166 Elo geride |
+| İki koşu | aynı ağ, eğitimi sürdürüldü | toplam 18 sa 30 dk | **%33,7**, kabaca 118 Elo geride |
 
 Hamle başına hesap (ölçüldü, `tools/compute.py`): 9M her yasal hamle için ağı ayrı çalıştırır (hamle başına 18,7 milyar çarpma-toplama);
 bir gecelik model bunun **40'ta biriyle** (468 milyon), 30 dakikalık model **112'de biriyle** (167 milyon) oynar.
@@ -15,16 +16,26 @@ bir gecelik model bunun **40'ta biriyle** (468 milyon), 30 dakikalık model **11
 Küçük ve tek bakışlı bir ağla 9M'yi geçmek tek başına ilk olmazdı (6M'lik CF-6M kendi turnuvasında 9M'nin ≈100 Elo üstünde,
 arXiv 2409.12272); bu projenin ölçtüğü şey bütçe: tek tüketici ekran kartı, 30 dakika ya da bir gece.
 
+## İkinci koşu (31 Aralık 2026, sürüm 0.67): şimdiye kadarki en iyi model
+
+| Sınav | Sonuç |
+|---|---|
+| DeepMind 9M, kendi ayarlarıyla, 800 maç | **%33,7 ± 2,4** (110 G, 319 B, 371 M) |
+| Aşağıdaki ilk uzun koşu, 1.200 maç | %52,5 (353 G, 553 B, 294 M) |
+| Stockfish `UCI_Elo 2000`, 200 maç | %94,2 (179 G, 19 B, 2 M) |
+
+İlk koşunun ağırlığından 8 saat 39 dakika daha sürdü (95,3 milyon konum, havuzun 5 milyonu yeni); hocası Lichess verisindeki motor
+çizgileriyle düzeltildi. Koşudan önce yazılan kurallara göre ([RULES.md](RULES.md)) yeni en iyi, **rekor değil**.
+
 ## Uzun koşu (31 Aralık 2026, sürüm 0.66)
 
 | Sınav | Sonuç |
 |---|---|
 | DeepMind 9M, kendi ayarlarıyla, 800 maç | **%27,8 ± 2,4** (94 G, 256 B, 450 M) |
-| Aşağıdaki 28 dakikalık modelimiz, 1.200 maç | %74,3 |
-| Stockfish `UCI_Elo 2000`, 200 maç | %91,0 (o cetvelde ≈2402) |
+| Aşağıdaki 28 dakikalık modelimiz, 1.200 maç | %79,4 |
+| Stockfish `UCI_Elo 2000`, 200 maç | %93,8 |
 
-9M satırı düzeltilmiş rövanştır: maç kodu ağı eğitimdekinden farklı bir sayıyla çalıştırıyordu, o hâliyle ilk ölçüm %26,7 idi.
-Sonraki iki satır hâlâ eski sayıyla ölçülmüştür; bu gece yeniden oynanır.
+Satırlar düzeltilmiş rövanştır: maç kodu ağı eğitimdekinden farklı bir sayıyla çalıştırıyordu; o hâliyle ilk ölçümler %26,7, %74,3 ve %91,0 idi.
 
 7.624.381 parametre, 9 saat 50 dakikada 108,9 milyon konum. Hamle hedefleri bir Leela ağından; etiketler aynı kartta ≈100 dakika daha sürdü.
 Kurallar koşudan önce yazıldı ([RULES.md](RULES.md)); onlara göre yeni en iyi, **rekor değil**.

@@ -264,6 +264,14 @@ sampling, until 22:45 (TR). It resumes from its last full state if interrupted; 
 After training, weight averages of the two runs' models (0, 15, 30 and 50% of the first) are compared on the 10,000 validation positions scored by Stockfish, and the best one plays;
 no match result is used for that choice. Matches and thresholds are the ones written above.
 
+**Result (matches finished 23:12 TR):** 33.7% against 9M over 800 games (110 wins, 319 draws, 371 losses; 95% interval 31.2 to 36.1) and 52.5% over 1,200
+games against the corrected first-run model (353 / 553 / 294). Both parts of the "new best" rule are met; the record rule (above 50%) is not, so seed 11 stays
+unused. The run ended on time without interruption: 31,156 seconds, 95.3M positions. No weight average helped (validation regret 1.76 points for the second run
+alone, 3.76 to 14.28 with 15 to 50% of the first), so the unaveraged model played. Its regret is not better than the first run's 1.73, while the matches are.
+Stockfish 2000, 200 games: 94.2%. The first-run model with the corrected constant: 79.4% against 0.38 and 93.8% against Stockfish 2000.
+While it was training, copies of three intermediate checkpoints played 40, 20 and 10 games against 9M on seed-7 openings out of curiosity (23.8%, 32.5%, 40.0%);
+nothing was decided from them.
+
 ### Night of 31 December to 1 January: the 30-minute class, and a third stage only if needed (committed before any of it)
 Written at 16:26 (TR) on 31 December, while the second long run is training (started 14:04) and before any of its results. Let *s* be its score against
 9M over 800 games (seeds 7 and 8), for the model chosen by the weight-average step.
