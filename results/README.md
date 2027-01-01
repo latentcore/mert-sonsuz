@@ -14,6 +14,22 @@ Each file holds the settings, the W/D/L count, how games ended and the score of 
 | `stockfish2000_openings7.json` | Stockfish `UCI_Elo 2000`, 100 ms | 200 | 128 | 50 | 22 | 76.5% |
 | `previous_best_openings9.json` | our previous best model | 600 | 183 | 296 | 121 | 55.2% |
 
+### 30-minute class, version 0.68 (`thirty_minutes/`)
+| File | Opponent | Games | W | D | L | Score |
+|---|---|---|---|---|---|---|
+| `9m_openings7.json` | DeepMind 9M (published weights) | 400 | 11 | 78 | 311 | 12.5% |
+| `9m_openings8.json` | DeepMind 9M (published weights) | 400 | 6 | 78 | 316 | 11.2% |
+| `mert038_openings9.json` | Mert∞ 0.38 (28 minutes) | 1,200 | 437 | 492 | 271 | 56.9% |
+| `stockfish2000_openings7.json` | Stockfish `UCI_Elo 2000`, 100 ms | 200 | 141 | 46 | 13 | 82.0% |
+
+### Third stage, version 0.67 (`third_stage/`)
+| File | Opponent | Games | W | D | L | Score |
+|---|---|---|---|---|---|---|
+| `9m_openings7.json` | DeepMind 9M (published weights) | 400 | 59 | 132 | 209 | 31.2% |
+| `9m_openings8.json` | DeepMind 9M (published weights) | 400 | 46 | 160 | 194 | 31.5% |
+| `second_run_openings9.json` | the second run's model | 1,200 | 313 | 623 | 264 | 52.0% |
+| `stockfish2000_openings7.json` | Stockfish `UCI_Elo 2000`, 100 ms | 200 | 184 | 12 | 4 | 95.0% |
+
 ### Second run, version 0.67 (`second_run/`)
 | File | Opponent | Games | W | D | L | Score |
 |---|---|---|---|---|---|---|

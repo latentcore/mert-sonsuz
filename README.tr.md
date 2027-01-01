@@ -2,11 +2,13 @@
 
 **Hamlesini tek bakışta seçen, tek laptop ekran kartında sıfırdan eğitilen satranç ağı.** Maçta arama ve motor yok.
 
-Hedef: DeepMind'ın yayınladığı 9M modelini, ondan küçük bir ağ ve çok daha az hesapla kafa kafaya yenmek. **Henüz başaramadık.**
+Hedef: DeepMind'ın yayınladığı 9M modelini, ondan küçük bir ağ ve çok daha az hesapla kafa kafaya yenmek. **Başaramadık: en iyi model %33,7 alıyor.**
+
+**Durum: 1 Ocak 2027'de kapandı.** Aşağıdaki sonuçlar son hâlidir, depoya bakım yapılmaz.
 
 | Sınıf | Ağ | Tek RTX 4060 Laptop'ta eğitim | DeepMind 9M'ye, 800 maç |
 |---|---|---|---|
-| 30 dakika | 2.979.516 parametre | 28 dakika | %7,8 |
+| 30 dakika | 2.999.009 parametre | 28 dakika, hamle hedefleri bir Leela ağından | **%11,9**, kabaca 348 Elo geride |
 | Bir gece | 7.624.381 parametre (9M: 8.954.240) | 9 sa 50 dk, hamle hedefleri bir Leela ağından | %27,8, kabaca 166 Elo geride |
 | İki koşu | aynı ağ, eğitimi sürdürüldü | toplam 18 sa 30 dk | **%33,7**, kabaca 118 Elo geride |
 
@@ -16,7 +18,23 @@ bir gecelik model bunun **40'ta biriyle** (468 milyon), 30 dakikalık model **11
 Küçük ve tek bakışlı bir ağla 9M'yi geçmek tek başına ilk olmazdı (6M'lik CF-6M kendi turnuvasında 9M'nin ≈100 Elo üstünde,
 arXiv 2409.12272); bu projenin ölçtüğü şey bütçe: tek tüketici ekran kartı, 30 dakika ya da bir gece.
 
-## İkinci koşu (31 Aralık 2026, sürüm 0.67): şimdiye kadarki en iyi model
+## 30 dakikalık sınıf (1 Ocak 2027, sürüm 0.68)
+
+| Sınav | Sonuç |
+|---|---|
+| DeepMind 9M, kendi ayarlarıyla, 800 maç | **%11,9 ± 1,6** (17 G, 156 B, 627 M) |
+| Önceki 28 dakikalık model 0.38, 1.200 maç | %56,9 (437 G, 492 B, 271 M) |
+| Stockfish `UCI_Elo 2000`, 200 maç | %82,0 (141 G, 46 B, 13 M) |
+
+Sıfırdan 1.680 saniye (10,6 milyon konum), ikinci koşunun verisi, hocası ve tarifiyle. Hoca etiketleri bu sürenin içinde değil, aynı kartta ≈145 dakika
+sürdü. Sınıfının yeni en iyisi, **rekor değil**.
+
+## Üçüncü aşama (1 Ocak 2027): iyileşme yok
+
+İkinci koşunun modeli 4 saat 53 dakika daha eğitildi (55,0 milyon konum; üç aşama toplam 23 saat 23 dakika). 9M'ye 800 maçta **%31,4 ± 2,4**
+(105 G, 292 B, 403 M), ikinci koşunun modeline 1.200 maçta %52,0. Kural 9M'ye %33,69'dan fazlasını istiyordu; en iyi model ikinci koşununki olarak kaldı.
+
+## İkinci koşu (31 Aralık 2026, sürüm 0.67): en iyi model
 
 | Sınav | Sonuç |
 |---|---|

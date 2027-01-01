@@ -1,7 +1,8 @@
-torch>=2.6                                    # CUDA build: https://pytorch.org/get-started
-numpy
-chess                                         # python-chess (GPL-3.0)
-zstandard
-orjson
-tensorstore                                   # rakip9m.py only, to read the 9M weights
-triton-windows; sys_platform == "win32"       # torch.compile on Windows (Linux torch brings its own triton)
+# The versions every result was produced with (Python 3.13, Windows 11).
+torch==2.6.0                                  # CUDA 12.4 build: https://pytorch.org/get-started
+numpy==2.5.1
+chess==1.11.2                                 # python-chess (GPL-3.0)
+zstandard==0.25.0
+orjson==3.11.9
+tensorstore==0.1.87                           # rakip9m.py only, to read the 9M weights
+triton-windows==3.2.0.post21; sys_platform == "win32"   # torch.compile on Windows (Linux torch brings its own triton)

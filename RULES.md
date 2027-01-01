@@ -333,3 +333,22 @@ T0 is required: without it no lesson enters.
 
 Change, written at 23:26 (TR) on 31 December, before any threat label or lesson test is complete: the card is no longer left free between 23:45 and 00:30. The rest of
 the threat labels and the four tests run in that gap instead of after 00:30. Order, recipes, thresholds, the 01:25 limit and everything after the tests are unchanged.
+
+**Results of the night (written on 1 January 2027, after the last match at 06:34 TR).**
+
+*Lessons, 300 seconds each.* None entered; the earlier recipe ran unchanged.
+
+| Arm | KL | hocap | Needed | Verdict |
+|---|---|---|---|---|
+| T0 control | 0.3956 | 10.72 | | reference |
+| T1 threat | 0.3869 | 10.31 | KL 0.009 better | out: 0.0087 better |
+| T2 NorMuon | 0.3934 | 10.57 | KL 0.009 better | out: 0.0022 better |
+| T3 top move | 0.4125 | 10.99 | hocap 0.25 better | out: worse on both |
+
+*30-minute class.* 11.875% against 9M over 800 games (17 / 156 / 627, ± 1.6) and 56.9% over 1,200 games against 0.38: a new 30-minute best, not a record.
+1,680 seconds, 10,567,680 positions, started 00:31. An unrelated browser page was open on the same GPU for two short moments during the run, which can only have cost it positions.
+
+*Third stage.* 31.375% against 9M over 800 games (105 / 292 / 403, ± 2.4) and 52.0% ± 2.0 over 1,200 games against the second run's model. The first part of the
+"new best" rule (above 33.69%) is not met, so the second run's model stays the best. 17,559 seconds, 54,951,936 positions, no interruption.
+
+Seed 11 was never used. The project closed with these numbers on 1 January 2027.

@@ -4,11 +4,13 @@
 play time.
 
 The goal is to beat DeepMind's published 9M searchless chess model head to head with a smaller network and far less compute.
-**We are not there yet.**
+**It did not get there: the best model scores 33.7%.**
+
+**Status: closed on 1 January 2027.** The results below are final and the repository is not maintained.
 
 | Class | Network | Training on one RTX 4060 Laptop | vs DeepMind 9M, 800 games |
 |---|---|---|---|
-| 30 minutes | 2,979,516 parameters | 28 minutes | 7.8% |
+| 30 minutes | 2,999,009 parameters | 28 minutes, move targets from a Leela network | **11.9%**, about 348 Elo behind |
 | One night | 7,624,381 parameters (the 9M has 8,954,240) | 9 h 50 min, move targets from a Leela network | 27.8%, about 166 Elo behind |
 | Two runs | the same network, trained further | 18 h 30 min in total | **33.7%**, about 118 Elo behind |
 
@@ -16,7 +18,24 @@ This repository holds the model, the training code, the match harness and the re
 A smaller single-pass network beating the 9M would not be a first on its own ([prior work](#prior-work)); what is measured here is
 the budget.
 
-## Second run (31 December 2026, version 0.67): the best model so far
+## 30-minute class (1 January 2027, version 0.68)
+
+| Test | Result | Record |
+|---|---|---|
+| vs DeepMind 9M, its own settings, 800 games | **11.9% ± 1.6** (17 W, 156 D, 627 L) | [results/thirty_minutes](results/thirty_minutes/) |
+| vs the earlier 28-minute model 0.38, 1,200 games | 56.9% (437 W, 492 D, 271 L) | [results/thirty_minutes](results/thirty_minutes/) |
+| vs Stockfish `UCI_Elo 2000`, 100 ms, 200 games | 82.0% (141 W, 46 D, 13 L), about 2263 on that ladder | [results/thirty_minutes](results/thirty_minutes/) |
+
+From scratch in 1,680 seconds (10.6M positions) with the data, teacher and recipe of the second run. The teacher's labels are not inside the 30 minutes:
+they took about 145 minutes on the same card. New best of its class, **not a record**.
+
+## Third stage (1 January 2027): no improvement
+
+The second run's model was trained for 4 h 53 min more (55.0M positions, 23 h 23 min over the three stages). It scores **31.4% ± 2.4** against 9M over 800 games
+(105 W, 292 D, 403 L), 52.0% ± 2.0 against the second run's model over 1,200 games and 95.0% against Stockfish 2000
+([results/third_stage](results/third_stage/)). The rule asked for more than 33.69% against 9M, so the second run's model stays the best.
+
+## Second run (31 December 2026, version 0.67): the best model
 
 | Test | Result | Record |
 |---|---|---|
@@ -106,11 +125,11 @@ python run.py --net BT3-768x15x24h-swa-2790000.pb.gz     # the teacher, from lcz
 # then the second run: 5 million new positions, the corrected teacher, about 11 more hours
 python run.py --net BT3-768x15x24h-swa-2790000.pb.gz --second
 
-# the 28-minute network behind the table above
+# the earlier 28-minute network, without a teacher
 export MERT_SIZE=s
 python data.py
 python saflik.py mert_sonsuz    # purity check
-python mert_sonsuz.py --egit --butce 1680 --parti 1024 --lr 6e-3 --ogretmen "" --ckpt mert.pt
+python mert_sonsuz.py --egit --butce 1680 --parti 1024 --lr 6e-3 --ogretmen "" --ckpt mert.pt   # the 0.38 recipe (7.8%)
 python rakip9m.py --download    # DeepMind's published weights
 MERT=mert_sonsuz ACILIS=200 python mac.py mert.pt run1   # matches against 9M
 python tools/puzzles.py --download && python tools/puzzles.py mert.pt
@@ -118,7 +137,7 @@ python tools/puzzles.py --download && python tools/puzzles.py mert.pt
 
 PowerShell uses `$env:STOCKFISH="..."` instead of `export`.
 
-**Reproducibility.** The full data set and the 28-minute recipe are what produced the table. `--small` only
+**Reproducibility.** The full data set and the recipes in RULES.md are what produced the tables. `--small` only
 proves the pipeline runs. Trained weights are not in the repository, and training is limited by time, not by steps,
 so expect small differences. Since version 0.66 the positions are drawn more evenly than in the 0.38 run. The data file used was 1,184,094,867 bytes
 (sha256 starting `379bb89b39947b78`); Lichess replaces its file every month. The second run's code (`--second`) was checked on the CPU against
@@ -158,7 +177,8 @@ the middle layers for "longer thinking", extra puzzle data, hard-position resamp
 variants at this time budget, most optimizer tweaks, self-play style data, two kinds of blunder penalties, copying the teacher's
 inner view of the board, a final polish with engine-scored moves, a multiplicative piece-pair term and a destination-square
 reader in attention, and, before the second long run, switching the training-only lessons off late and sampling positions by
-how far the model is from its teacher.
+how far the model is from its teacher. In the last night, three training-only lessons missed their bars: predicting the opponent's threats (by 0.0003 in KL),
+NorMuon, and an extra penalty on the top move.
 
 ## Bugs we found in our own pipeline
 Each one had changed a number we had reported; the corrected number replaced it.
