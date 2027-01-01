@@ -82,13 +82,13 @@ The Stockfish ladder numbers are not FIDE Elo and are not comparable with the El
 
 ## Side by side
 
-| | Mert∞ 0.38 | Mert∞ 0.66 | DeepMind 9M |
+| | Mert∞ 0.38 | Mert∞ 0.67 (best) | DeepMind 9M |
 |---|---|---|---|
 | Parameters | 2,979,516 | 7,624,381 | 8,954,240 |
 | Forward passes per move | 1 | 1 | one per legal move |
 | Multiply-adds per move, measured (`tools/compute.py`) | 167 M | 468 M | 18.7 G |
-| Training | 28 minutes, RTX 4060 Laptop (8 GB), about 12M positions | 9 h 50 min on the same card, 108.9M positions | batches of 4,096 on TPUs; the published checkpoint is from step 6.4M |
-| Move targets | the engine lines stored in the Lichess data | the move distribution of a Leela network | the engine's value of every move |
+| Training | 28 minutes, RTX 4060 Laptop (8 GB), about 12M positions | 18 h 30 min on the same card, 204M positions in two runs | batches of 4,096 on TPUs; the published checkpoint is from step 6.4M |
+| Move targets | the engine lines stored in the Lichess data | the move distribution of a Leela network, in the second run corrected by engine lines | the engine's value of every move |
 | Input | 64 squares, castling, en passant | the same | FEN characters and the candidate move |
 
 Per move the 9M model runs once for every legal move (688 M each, 27.2 moves on average where it was to move in our 800 games), so it does
@@ -141,7 +141,8 @@ PowerShell uses `$env:STOCKFISH="..."` instead of `export`.
 proves the pipeline runs. Trained weights are not in the repository, and training is limited by time, not by steps,
 so expect small differences. Since version 0.66 the positions are drawn more evenly than in the 0.38 run. The data file used was 1,184,094,867 bytes
 (sha256 starting `379bb89b39947b78`); Lichess replaces its file every month. The second run's code (`--second`) was checked on the CPU against
-the code that produced the run (identical batches, teacher file and network output); it has not been run end to end on a GPU yet.
+the code that produced the run (identical batches, teacher file and network output); it was never run end to end on a GPU.
+As a last check the code in this repository replayed the 30-minute model's first 400 games against 9M: 12.0% against the recorded 12.5%, 396 of 400 results the same.
 
 ## Layout
 | Path | What it is |

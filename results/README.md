@@ -65,7 +65,7 @@ The model names inside the JSON files are those of the script at the time of the
 | R3 × R4 | 27.4% | 93 | 33 | 274 |
 | **signal: Mert∞ 0.38 (300 s) × R4** | 97.6% | 1142 | 58 | 0 |
 
-The signal passed the 75% rule. The full 28-minute duel has not been run yet, so there is no duel claim.
+The signal passed the 75% rule. The full 28-minute duel was never run, so there is no duel claim.
 
 ## Training-lesson experiments (5-minute arms unless stated)
 
