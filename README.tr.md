@@ -97,4 +97,4 @@ Rakip, DeepMind'ın yayınladığı ağırlıkların bizim PyTorch kopyamızdır
 
 Kurulum komutları için [README.md](README.md).
 
-© 2026 Mert Yünlü. Tüm hakları saklıdır ([LICENSE](LICENSE)).
+© 2026 Mert Yünlü. [Apache License 2.0](LICENSE); yalnız `label_leela.py` [GPL-3.0-or-later](LICENSES/GPL-3.0.txt). Başkalarından uyarlanan parçalar [`NOTICE`](NOTICE) dosyasında.

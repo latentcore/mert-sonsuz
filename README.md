@@ -203,4 +203,5 @@ CC-BY 4.0), Geometric Attention Bias, Muon, HL-Gauss, the softened policy target
 (CC0). The code was written with Claude. This project is not affiliated with Google, DeepMind or Anthropic.
 
 ## Licence
-© 2026 Mert Yünlü. **All rights reserved.** Shared privately for review; see [`LICENSE`](LICENSE).
+© 2026 Mert Yünlü. [Apache License 2.0](LICENSE), except `label_leela.py`, which is [GPL-3.0-or-later](LICENSES/GPL-3.0.txt).
+Third-party parts are listed in [`NOTICE`](NOTICE).

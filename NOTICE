@@ -1,0 +1,19 @@
+Mert∞ (mert-sonsuz)
+Copyright 2026 Mert Yünlü (GitHub: latentcore)
+
+Licensed under the Apache License, Version 2.0 (see LICENSE), except the file named below.
+
+Third-party parts
+- rakip9m.py, rakip_dm.py and the match and repetition rules in mac.py are adapted (modified) from
+  google-deepmind/searchless_chess, Apache License 2.0.
+- label_leela.py follows lc0's net.proto and converter.cc and is licensed GPL-3.0-or-later
+  (LICENSES/GPL-3.0.txt). It is a separate program that only exchanges data files with the rest of
+  this repository.
+
+Not in this repository
+- The Leela network file. Its page states no terms of use.
+- python-chess and Stockfish (GPL-3.0). You install them.
+- The Lichess data (CC0) and DeepMind's 9M weights (CC-BY 4.0).
+
+The code was written with the help of Claude (Anthropic). No official affiliation with Google,
+DeepMind or Anthropic.
