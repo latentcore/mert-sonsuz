@@ -2,9 +2,9 @@
 
 **Hamlesini tek bakışta seçen, tek laptop ekran kartında sıfırdan eğitilen satranç ağı.** Maçta arama ve motor yok.
 
-Hedef: DeepMind'ın yayınladığı 9M modelini, ondan küçük bir ağ ve çok daha az hesapla kafa kafaya yenmek. **Başaramadık: en iyi model %33,7 alıyor.**
+Hedef: DeepMind'ın yayınladığı 9M modelini, ondan küçük bir ağ ve çok daha az hesapla kafa kafaya yenmek. **Henüz başaramadık: en iyi model %33,7 alıyor.**
 
-**Durum: 1 Ocak 2027'de kapandı.** Aşağıdaki sonuçlar son hâlidir, depoya bakım yapılmaz.
+Sonuçlar 1 Ocak 2027 itibarıyladır.
 
 | Sınıf | Ağ | Tek RTX 4060 Laptop'ta eğitim | DeepMind 9M'ye, 800 maç |
 |---|---|---|---|

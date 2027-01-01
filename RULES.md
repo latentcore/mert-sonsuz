@@ -351,4 +351,4 @@ the threat labels and the four tests run in that gap instead of after 00:30. Ord
 *Third stage.* 31.375% against 9M over 800 games (105 / 292 / 403, ± 2.4) and 52.0% ± 2.0 over 1,200 games against the second run's model. The first part of the
 "new best" rule (above 33.69%) is not met, so the second run's model stays the best. 17,559 seconds, 54,951,936 positions, no interruption.
 
-Seed 11 was never used. The project closed with these numbers on 1 January 2027.
+Seed 11 has not been used.

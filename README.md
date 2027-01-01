@@ -4,9 +4,9 @@
 play time.
 
 The goal is to beat DeepMind's published 9M searchless chess model head to head with a smaller network and far less compute.
-**It did not get there: the best model scores 33.7%.**
+**Not there yet: the best model scores 33.7%.**
 
-**Status: closed on 1 January 2027.** The results below are final and the repository is not maintained.
+Results as of 1 January 2027.
 
 | Class | Network | Training on one RTX 4060 Laptop | vs DeepMind 9M, 800 games |
 |---|---|---|---|
